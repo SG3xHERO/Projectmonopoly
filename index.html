@@ -30,6 +30,7 @@
     --go-red: #d7322b;
     --danger: #d7322b;
     --good: #1f9a55;
+    --good-deep: #136b39;
     --lcd: #0b2219;
     --lcd-ink: #8affc1;
     --chance: #f7941d;
@@ -197,8 +198,9 @@
   body.playing.view-calc .deed { flex: 1 0 104px; border-width: 2px; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
   body.playing.view-calc .deed .band { padding: 4px 8px; font-size: 12px; border-radius: 9px 9px 0 0; }
   body.playing.view-calc .deed .balance { font-size: 20px; padding: 4px 6px 0; }
-  body.playing.view-calc .deed .go { display: none; }
-  body.playing.view-calc .deed .balance { padding-bottom: 4px; }
+  body.playing.view-calc .deed .go { margin: 0 6px 7px; padding: 4px; font-size: 12px; gap: 4px; border-radius: 8px; box-shadow: 0 2px 0 var(--good-deep); }
+  body.playing.view-calc .deed .go svg { width: 13px; height: 8px; }
+  body.playing.view-calc .go-long { display: none; }
   body.playing.view-calc .float-delta { font-size: 18px; top: 30%; }
   body.playing.view-calc .till { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 12px; }
   body.playing.view-calc .row-label { margin: 0 0 4px; font-size: 11px; }
@@ -231,6 +233,7 @@
   body.playing.view-calc.fit-1 .deed { flex-basis: 92px; }
   body.playing.view-calc.fit-1 .deed .band { padding: 2px 6px; font-size: 10px; }
   body.playing.view-calc.fit-1 .deed .balance { font-size: 17px; padding: 2px 4px 3px; }
+  body.playing.view-calc.fit-1 .deed .go { margin: 0 5px 5px; padding: 3px; font-size: 11px; }
   body.playing.view-calc.fit-1 .till .chip { padding: 5px 3px; font-size: 12px; }
 
   body.playing.fit-2 .till { padding: 8px; }
@@ -251,6 +254,7 @@
   body.playing.view-calc.fit-2 main { gap: 6px; padding-block: 0 6px; }
   body.playing.view-calc.fit-2 .deed .band { font-size: 9px; padding: 1px 4px; }
   body.playing.view-calc.fit-2 .deed .balance { font-size: 14px; padding: 1px 4px 2px; }
+  body.playing.view-calc.fit-2 .deed .go { margin: 0 4px 4px; padding: 2px; font-size: 10.5px; }
   body.playing.view-calc.fit-2 .till .chip { padding: 4px 2px; font-size: 11.5px; }
 
   /* Last resort on a very short screen */
@@ -258,7 +262,8 @@
   body.playing.fit-3 .till .chips + .row-label + .chips { margin-top: 6px; }
   body.playing.fit-3 .till .keypad { min-height: 80px; }
   body.playing.fit-3 header h1 { font-size: 18px; }
-  body.playing.view-calc.fit-3 main > section:first-child { display: none; }
+  body.playing.view-calc.fit-3 .deed .balance { display: none; }
+  body.playing.view-calc.fit-3 .deed .band { margin-bottom: 4px; }
 
   body.playing.view-calc .confirm {
     flex-shrink: 0;
@@ -328,12 +333,13 @@
   .deed .balance.neg { color: var(--danger); }
   .deed .go {
     margin: 4px 10px 10px;
-    background: var(--paper-2);
+    background: var(--good);
     border-radius: 10px;
     padding: 9px 8px;
     font-weight: 800;
     font-size: 14px;
-    color: var(--go-red);
+    color: #fff;
+    box-shadow: 0 3px 0 var(--good-deep);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -341,7 +347,7 @@
     letter-spacing: .3px;
   }
   .deed .go svg { width: 22px; height: 12px; flex-shrink: 0; }
-  .deed .go:active { transform: translateY(1px); background: #e2ebe5; }
+  .deed .go:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--good-deep); }
   .deed.up { animation: pop-up .7s ease-out; }
   .deed.down { animation: pop-down .7s ease-out; }
   @keyframes pop-up {
@@ -1505,7 +1511,7 @@
       el.innerHTML = `
         <div class="band">${escapeHtml(p.name)}</div>
         <div class="balance ${p.balance < 0 ? 'neg' : ''}">${money(p.balance)}</div>
-        <button class="go">${goSvg}Pass GO +${money(state.settings.go)}</button>`;
+        <button class="go">${goSvg}<span class="go-long">Pass</span>GO +${money(state.settings.go)}</button>`;
       el.querySelector('.go').onclick = () => {
         apply(`${p.name} passed GO (+${money(state.settings.go)})`, { [p.id]: state.settings.go });
         burst(cardFor(p.id));
@@ -1545,8 +1551,6 @@
 
   function chipOptions(side) {
     const opts = [{ id: 'bank', name: 'Bank', color: '#5f6e66' }];
-    // The phone has no Pass GO buttons on its balance strip, so GO is a payer there
-    if (side === 'from' && session.view === 'calc') opts.push({ id: 'go', name: 'GO', color: '#d7322b' });
     if (state.settings.freeParking && (side === 'to' || state.pot > 0)) {
       const potName = side === 'from' && session.view === 'calc' ? `Parking ${money(state.pot)}` : 'Free Parking';
       opts.push({ id: 'pot', name: potName, color: '#f6c42e' });
