@@ -7,35 +7,54 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Monopoly Bank">
-<meta name="theme-color" content="#0f3d2e">
+<meta name="theme-color" content="#0e4b36">
 <title>Monopoly Bank</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Rubik:wght@400;500;600;700;800&family=VT323&display=swap">
 <style>
-  /* Layout: board-felt green ground, white paper cards; balances left, keypad right. */
+  /* Layout: a felt games table. Players are title-deed cards on the left; the
+     banker's till (cash-register screen, banknote buttons, chunky keys) on the right.
+     One deliberate look for every theme: the table is always green felt. */
   :root {
-    --bg: #0f3d2e;
-    --panel: #ffffff;
-    --panel-2: #f3f5f2;
-    --ink: #1b1f1d;
-    --muted: #6b736f;
-    --line: #dde2de;
-    --accent: #1f8a4c;
-    --accent-ink: #ffffff;
-    --danger: #c8322b;
-    --pot: #e0a100;
-    --gold: #ffd54a;
-    --radius: 16px;
+    --felt: #0e4b36;
+    --felt-deep: #08301f;
+    --paper: #ffffff;
+    --paper-2: #eef3ef;
+    --ink: #14201a;
+    --muted: #5f6e66;
+    --line: #d9e2dc;
+    --gold: #f6c42e;
+    --gold-deep: #b98a06;
+    --go-red: #d7322b;
+    --danger: #d7322b;
+    --good: #1f9a55;
+    --lcd: #0b2219;
+    --lcd-ink: #8affc1;
+    --chance: #f7941d;
+    --key-shadow: #c3cfc8;
+    --font-display: "Alfa Slab One", "Rockwell", "Georgia", serif;
+    --font-body: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-lcd: "VT323", "Menlo", "Courier New", monospace;
+    --radius: 18px;
+    color-scheme: light;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
   body {
-    background: var(--bg);
     color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-body);
     touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
-    color-scheme: light;
+    background-color: var(--felt);
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.10), transparent 60%),
+      radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.35), transparent 60%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.035) 0 2px, transparent 2px 6px);
+    background-attachment: fixed;
   }
   button {
     font: inherit;
@@ -45,7 +64,7 @@
     touch-action: manipulation;
   }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-  input { font: inherit; -webkit-user-select: text; user-select: text; }
+  input, select { font: inherit; -webkit-user-select: text; user-select: text; }
   .hidden { display: none !important; }
 
   /* ---------- Header ---------- */
@@ -60,20 +79,34 @@
     padding-right: max(20px, env(safe-area-inset-right, 0px));
     color: #fff;
   }
-  header h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 34px; height: 34px; flex-shrink: 0; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+  header h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 26px;
+    letter-spacing: .5px;
+    text-shadow: 0 3px 0 rgba(0,0,0,.35);
+  }
   header h1 span { color: var(--gold); }
   .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn-ghost {
-    background: rgba(255,255,255,.14);
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.16);
     color: #fff;
-    padding: 10px 14px;
+    padding: 9px 14px;
     border-radius: 12px;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
-  .btn-ghost:active { background: rgba(255,255,255,.28); }
+  .btn-ghost svg { width: 18px; height: 18px; }
+  .btn-ghost:active { background: rgba(255,255,255,.26); }
   .btn-ghost:disabled { opacity: .4; }
-  .code-badge { letter-spacing: 2px; font-variant-numeric: tabular-nums; }
-  .code-badge b { color: var(--gold); }
+  .code-badge { letter-spacing: 2px; }
+  .code-badge b { color: var(--gold); font-family: var(--font-lcd); font-size: 22px; font-weight: 400; line-height: 1; letter-spacing: 3px; }
   .code-badge:disabled { opacity: 1; cursor: default; }
 
   /* ---------- Layout ---------- */
@@ -88,7 +121,8 @@
   }
   @media (max-width: 699px) {
     main { grid-template-columns: 1fr; }
-    header h1 { font-size: 19px; }
+    header h1 { font-size: 21px; }
+    .brand svg { width: 28px; height: 28px; }
   }
   /* While playing on a tablet, everything fits one screen; only History scrolls. */
   @media (min-width: 700px) {
@@ -103,222 +137,333 @@
       padding-block: 0 12px;
     }
     body.playing main > section { min-height: 0; display: flex; flex-direction: column; }
+    body.playing main > section:first-child { overflow-y: auto; padding: 4px; margin: -4px; }
     body.playing .history { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
     body.playing .log { flex: 1; max-height: none; }
-    body.playing .transfer { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+    body.playing .till { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 14px; }
     body.playing .keypad { flex: 1; min-height: 140px; grid-auto-rows: 1fr; }
     body.playing .keypad button { padding: 0; }
-    body.playing .confirm { flex-shrink: 0; padding: 14px; }
-    body.playing main > section:first-child { overflow-y: auto; }
-    body.playing .players { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-    body.playing .player { padding: 10px 12px; gap: 6px; }
-    body.playing .player .balance { font-size: 28px; }
-    body.playing .player .go { padding: 8px; }
-    body.playing .pot { margin-top: 10px; padding: 8px 14px; }
+    body.playing .confirm { flex-shrink: 0; padding: 13px; }
+    body.playing .players { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+    body.playing .deed .balance { font-size: 30px; }
+    body.playing .pot { margin-top: 10px; }
     body.playing .history { margin-top: 10px; }
-    body.playing .transfer { padding: 14px; }
-    body.playing .row-label { margin: 6px 0 4px; }
+    body.playing .row-label { margin: 4px 0 4px; }
     body.playing .chips { gap: 6px; }
     body.playing .chip { padding: 6px 11px; font-size: 15px; }
-    body.playing .amount-display { font-size: 30px; padding: 8px 14px; margin: 8px 0 6px; }
-    body.playing .quick button { padding: 8px 0; }
+    body.playing .register { margin: 8px 0 6px; padding: 4px 14px; }
+    body.playing .register .amt { font-size: 44px; }
+    body.playing .notes button { height: 38px; }
 
     /* Display-only iPad: the phone is the keypad, so balances get the whole screen. */
     body.view-display main { grid-template-columns: minmax(0, 1fr); }
-    body.view-display .players { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-    body.view-display .player { padding: 16px 18px; gap: 8px; }
-    body.view-display .player .name { font-size: 22px; }
-    body.view-display .player .balance { font-size: 46px; }
-    body.view-display .pot .amt { font-size: 32px; }
+    body.view-display .players { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    body.view-display .deed .band { padding: 12px 16px; font-size: 20px; }
+    body.view-display .deed .balance { font-size: 52px; padding: 14px 16px 6px; }
+    body.view-display .pot .amt { font-size: 40px; }
   }
   body.view-display #transferSection { display: none; }
 
-  /* Phone keypad: keypad first, balances underneath, history lives on the iPad. */
+  /* Phone keypad: till first, balances underneath, history lives on the iPad. */
   body.view-calc #transferSection { order: -1; }
   body.view-calc .history { display: none; }
   body.view-calc .players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  body.view-calc .player { padding: 8px 10px; gap: 4px; border-left-width: 7px; }
-  body.view-calc .player .name { font-size: 15px; }
-  body.view-calc .player .balance { font-size: 22px; }
-  body.view-calc .player .go { padding: 6px; font-size: 13px; }
+  body.view-calc .deed .band { padding: 6px 10px; font-size: 13px; }
+  body.view-calc .deed .balance { font-size: 24px; padding: 6px 10px 2px; }
+  body.view-calc .deed .go { margin: 4px 8px 8px; padding: 6px; font-size: 12px; }
   body.view-calc .pot { margin-top: 8px; padding: 8px 12px; }
-  body.view-calc .pot .amt { font-size: 20px; }
+  body.view-calc .pot .amt { font-size: 24px; }
 
   .card {
-    background: var(--panel);
+    background: var(--paper);
     border-radius: var(--radius);
     padding: 16px;
-    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+    box-shadow: 0 6px 0 rgba(0,0,0,.18), 0 14px 30px rgba(0,0,0,.25);
   }
-  .card h2 {
+  .card h2, .eyebrow {
     margin: 0 0 12px;
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 1.6px;
     color: var(--muted);
   }
 
-  /* ---------- Players ---------- */
+  /* ---------- Players as title deeds ---------- */
   .players {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 12px;
   }
-  .player {
-    background: var(--panel);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-    border-left: 10px solid var(--c);
-    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+  .deed {
+    position: relative;
+    background: var(--paper);
+    border-radius: 14px;
+    box-shadow: 0 5px 0 rgba(0,0,0,.2), 0 12px 24px rgba(0,0,0,.22);
     display: flex;
     flex-direction: column;
-    gap: 8px;
     min-width: 0;
+    overflow: hidden;
+    border: 3px solid var(--paper);
+    transition: transform .25s;
   }
-  .player .name { font-weight: 700; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .player .balance { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .player .balance.neg { color: var(--danger); }
-  .player .go {
-    background: var(--panel-2);
+  .deed .band {
+    background: var(--c);
+    color: var(--on-c);
+    padding: 9px 12px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 10px 10px 0 0;
+  }
+  .deed .balance {
+    font-family: var(--font-display);
+    font-size: 36px;
+    text-align: center;
+    padding: 10px 12px 4px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .deed .balance.neg { color: var(--danger); }
+  .deed .go {
+    margin: 4px 10px 10px;
+    background: var(--paper-2);
     border-radius: 10px;
-    padding: 10px;
-    font-weight: 700;
-    color: var(--accent);
+    padding: 9px 8px;
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--go-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    letter-spacing: .3px;
   }
-  .player .go:active { background: #e3ebe5; }
+  .deed .go svg { width: 22px; height: 12px; flex-shrink: 0; }
+  .deed .go:active { transform: translateY(1px); background: #e2ebe5; }
+  .deed.up { animation: pop-up .7s ease-out; }
+  .deed.down { animation: pop-down .7s ease-out; }
+  @keyframes pop-up {
+    0% { box-shadow: 0 0 0 0 rgba(31,154,85,.9), 0 5px 0 rgba(0,0,0,.2); transform: scale(1); }
+    30% { transform: scale(1.04); }
+    100% { box-shadow: 0 0 0 18px rgba(31,154,85,0), 0 5px 0 rgba(0,0,0,.2); transform: scale(1); }
+  }
+  @keyframes pop-down {
+    0% { box-shadow: 0 0 0 0 rgba(215,50,43,.9), 0 5px 0 rgba(0,0,0,.2); }
+    20% { transform: translateX(-4px) rotate(-1deg); }
+    40% { transform: translateX(4px) rotate(1deg); }
+    60% { transform: translateX(-2px); }
+    100% { box-shadow: 0 0 0 18px rgba(215,50,43,0), 0 5px 0 rgba(0,0,0,.2); transform: none; }
+  }
+  .float-delta {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translateX(-50%);
+    font-family: var(--font-display);
+    font-size: 26px;
+    pointer-events: none;
+    animation: float-up 1.2s ease-out forwards;
+    text-shadow: 0 2px 0 #fff, 0 0 12px #fff;
+    white-space: nowrap;
+  }
+  .float-delta.plus { color: var(--good); }
+  .float-delta.minus { color: var(--danger); }
+  @keyframes float-up {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); }
+    15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -60px) scale(1); }
+  }
 
+  /* ---------- Free Parking jackpot ---------- */
   .pot {
     margin-top: 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #fff8e1;
-    border: 2px dashed var(--pot);
+    gap: 12px;
+    background:
+      linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 45%, transparent 60%) -200% 0 / 200% 100% no-repeat,
+      linear-gradient(#ffe27a, var(--gold));
     border-radius: var(--radius);
-    padding: 12px 16px;
+    padding: 10px 16px;
+    box-shadow: 0 5px 0 var(--gold-deep), 0 12px 24px rgba(0,0,0,.25);
+    animation: shimmer 4s ease-in-out infinite;
   }
-  .pot .label { font-weight: 700; }
-  .pot .amt { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  @keyframes shimmer { 0%, 60% { background-position: -200% 0, 0 0; } 100% { background-position: 200% 0, 0 0; } }
+  .pot .label { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 17px; letter-spacing: .5px; text-transform: uppercase; }
+  .pot .p-badge {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--ink); color: var(--gold);
+    display: grid; place-items: center;
+    font-family: var(--font-display); font-size: 20px;
+  }
+  .pot .amt { font-family: var(--font-display); font-size: 30px; font-variant-numeric: tabular-nums; }
 
-  /* ---------- Transfer panel ---------- */
-  .row-label { font-size: 13px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+  /* ---------- The till ---------- */
+  .row-label { font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin: 10px 0 6px; }
   .row-label:first-of-type { margin-top: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
-    background: var(--panel-2);
+    background: var(--paper-2);
     border: 2px solid transparent;
     border-radius: 999px;
     padding: 9px 14px;
-    font-weight: 600;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    transition: transform .12s, background .12s;
   }
-  .chip .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
-  .chip.selected { border-color: var(--accent); background: #e4f4ea; }
-  .chip:disabled { opacity: .35; }
+  .chip .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
+  .chip.selected { background: var(--c); color: var(--on-c); transform: scale(1.05); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .chip.selected .dot { background: var(--on-c); }
+  .chip:disabled { opacity: .3; }
 
-  .amount-display {
+  .register {
     margin: 12px 0 8px;
-    background: var(--panel-2);
+    background: var(--lcd);
     border-radius: 12px;
-    padding: 12px 16px;
-    font-size: 34px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
+    padding: 6px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.6), 0 0 0 3px #26332c;
+    font-family: var(--font-lcd);
+    color: var(--lcd-ink);
+    text-shadow: 0 0 8px rgba(138,255,193,.6);
+    overflow: hidden;
   }
-  .amount-display span { margin-left: auto; }
-  .amount-display small { order: -1; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .register .amt { margin-left: auto; font-size: 52px; line-height: 1; letter-spacing: 2px; }
+  .register small { order: -1; font-size: 20px; opacity: .8; }
+  .register.bump .amt { animation: bump .15s ease-out; }
+  @keyframes bump { 50% { transform: scale(1.06); } }
 
-  .quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
-  .quick button {
-    background: #e4f4ea;
-    color: var(--accent);
-    border-radius: 10px;
-    padding: 10px 0;
-    font-weight: 700;
+  /* Quick-add buttons coloured like the game's paper money */
+  .notes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
+  .notes button {
+    height: 44px;
+    border-radius: 6px;
+    background: var(--note);
+    color: #1d2a22;
+    font-family: var(--font-display);
+    font-size: 17px;
+    position: relative;
+    box-shadow: 0 3px 0 rgba(0,0,0,.2);
+    outline: 2px dashed rgba(0,0,0,.18);
+    outline-offset: -6px;
   }
+  .notes button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
   .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .keypad button {
-    background: var(--panel-2);
+    background: var(--paper);
+    border: 2px solid var(--line);
     border-radius: 12px;
-    padding: 16px 0;
-    font-size: 24px;
+    padding: 14px 0;
+    font-size: 26px;
     font-weight: 700;
+    box-shadow: 0 4px 0 var(--key-shadow);
+    transition: transform .05s;
   }
-  .keypad button:active, .quick button:active, .chip:active { filter: brightness(.92); }
+  .keypad button.fn { color: var(--muted); font-size: 20px; background: var(--paper-2); }
+  .keypad button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--key-shadow); }
+  .chip:active { transform: scale(.96); }
 
   .confirm {
     margin-top: 12px;
     width: 100%;
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: linear-gradient(#ffd75a, var(--gold));
+    color: var(--ink);
     border-radius: 14px;
-    padding: 18px;
-    font-size: 20px;
-    font-weight: 800;
+    padding: 17px;
+    font-family: var(--font-display);
+    font-size: 19px;
+    letter-spacing: .3px;
+    box-shadow: 0 5px 0 var(--gold-deep);
+    transition: transform .05s;
+    text-wrap: balance;
   }
-  .confirm:disabled { background: #b9c4be; }
-  .confirm.danger { background: var(--danger); }
-  .confirm.secondary { background: var(--panel-2); color: var(--ink); }
+  .confirm:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--gold-deep); }
+  .confirm:disabled { background: var(--paper-2); color: #9aa8a0; box-shadow: 0 5px 0 var(--line); font-family: var(--font-body); font-weight: 700; }
+  .confirm.danger { background: var(--danger); color: #fff; box-shadow: 0 5px 0 #8f1f1a; }
+  .confirm.secondary { background: var(--paper-2); color: var(--ink); box-shadow: 0 5px 0 var(--line); }
 
   /* ---------- History ---------- */
   .history { margin-top: 16px; }
-  .history-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .history-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .history-head h2 { margin: 0; }
   .btn-small {
-    background: var(--panel-2);
+    background: var(--paper-2);
     border-radius: 10px;
-    padding: 8px 14px;
-    font-weight: 600;
+    padding: 9px 14px;
+    font-weight: 700;
   }
-  .btn-small:disabled { opacity: .4; }
   .log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .log li {
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
+    align-items: center;
+    gap: 10px;
     padding: 9px 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px dashed var(--line);
     font-size: 15px;
   }
+  .log li:first-child:not(.empty) { animation: slide-in .35s ease-out; }
+  @keyframes slide-in { from { opacity: 0; transform: translateY(-8px); } }
   .log li:last-child { border-bottom: 0; }
+  .log .who { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+  .log .text { flex: 1; min-width: 0; }
   .log time { color: var(--muted); font-size: 13px; white-space: nowrap; }
-  .log .empty { color: var(--muted); justify-content: center; }
+  .log .empty { color: var(--muted); justify-content: center; padding: 20px 0; }
 
   /* ---------- Setup screen ---------- */
   .setup {
     max-width: 640px;
-    margin: 20px auto;
+    margin: 10px auto;
     padding-block: 0 40px;
     padding-left: max(20px, env(safe-area-inset-left, 0px));
     padding-right: max(20px, env(safe-area-inset-right, 0px));
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
   }
   .setup .card { padding: 22px; }
-  .setup h2 { font-size: 13px; }
+  .setup-hero { color: #fff; text-align: center; padding: 6px 0 2px; }
+  .setup-hero h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(30px, 6vw, 44px);
+    line-height: 1.05;
+    text-shadow: 0 4px 0 rgba(0,0,0,.35);
+    text-wrap: balance;
+  }
+  .setup-hero p { margin: 8px 0 0; opacity: .85; font-size: 16px; }
   .join-row { display: flex; gap: 10px; }
   .join-row input {
     flex: 1;
     min-width: 0;
-    padding: 14px;
-    border: 2px solid var(--line);
+    padding: 6px 14px;
+    border: 0;
     border-radius: 12px;
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: 6px;
+    background: var(--lcd);
+    color: var(--lcd-ink);
+    font-family: var(--font-lcd);
+    font-size: 40px;
+    letter-spacing: 10px;
     text-transform: uppercase;
     text-align: center;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.6);
   }
-  .join-row input:focus { outline: none; border-color: var(--accent); }
-  .join-row .confirm { width: auto; margin: 0; padding: 0 24px; }
-  .join-msg { margin: 10px 0 0; font-size: 14px; color: var(--muted); min-height: 1em; }
+  .join-row input::placeholder { color: rgba(138,255,193,.3); }
+  .join-row .confirm { width: auto; margin: 0; padding: 0 26px; }
+  .join-msg { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+  .join-msg:empty { display: none; }
   .join-msg.error { color: var(--danger); font-weight: 600; }
   .player-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
   .player-row input[type=text] {
@@ -328,82 +473,114 @@
     border: 2px solid var(--line);
     border-radius: 12px;
     font-size: 18px;
+    font-weight: 600;
   }
-  .player-row input[type=text]:focus { outline: none; border-color: var(--accent); }
+  .player-row input[type=text]:focus { outline: none; border-color: var(--c); }
   .swatch {
-    width: 48px; height: 48px; border-radius: 12px; background: var(--c); flex-shrink: 0;
+    width: 50px; height: 50px; border-radius: 12px; background: var(--c); flex-shrink: 0;
+    box-shadow: 0 4px 0 rgba(0,0,0,.2);
+    display: grid; place-items: center;
   }
-  .remove { background: var(--panel-2); width: 48px; height: 48px; border-radius: 12px; font-size: 22px; flex-shrink: 0; }
-  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .field label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .swatch svg { width: 26px; height: 26px; opacity: .85; }
+  .remove { background: var(--paper-2); width: 50px; height: 50px; border-radius: 12px; font-size: 24px; flex-shrink: 0; color: var(--muted); }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
   .field input, .field select {
     width: 100%;
     padding: 12px;
     border: 2px solid var(--line);
     border-radius: 12px;
     font-size: 18px;
-    background: #fff;
+    font-weight: 600;
+    background: var(--paper);
+    color: var(--ink);
   }
-  .toggle { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-weight: 600; }
-  .toggle input { width: 26px; height: 26px; accent-color: var(--accent); }
+  .toggle { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-weight: 700; }
+  .toggle input { width: 26px; height: 26px; accent-color: var(--good); }
   .hint { color: var(--muted); font-size: 13px; margin: 4px 0 0 38px; }
 
   /* ---------- Connect-a-phone dialog ---------- */
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgba(5, 25, 18, .72);
+    background: rgba(4, 22, 15, .78);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
     z-index: 20;
+    animation: fade .2s ease-out;
   }
-  .dialog { max-width: 460px; width: 100%; text-align: center; }
-  .dialog h3 { margin: 0 0 6px; font-size: 22px; text-wrap: balance; }
+  @keyframes fade { from { opacity: 0; } }
+  .dialog { max-width: 460px; width: 100%; text-align: center; animation: deal .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes deal { from { transform: translateY(40px) rotate(-4deg) scale(.9); opacity: 0; } }
+  .dialog h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 400; font-size: 25px; text-wrap: balance; }
   .dialog p { margin: 0; color: var(--muted); line-height: 1.45; }
   .dialog ol { text-align: left; margin: 14px 0; padding-left: 22px; line-height: 1.6; }
   .big-code {
-    margin: 14px 0 4px;
-    font-size: 56px;
-    font-weight: 900;
-    letter-spacing: 12px;
-    padding-left: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--bg);
+    margin: 10px auto 6px;
+    font-family: var(--font-lcd);
+    font-size: 76px;
+    line-height: 1;
+    letter-spacing: 16px;
+    padding: 8px 0 8px 16px;
+    background: var(--lcd);
+    color: var(--lcd-ink);
+    text-shadow: 0 0 12px rgba(138,255,193,.7);
+    border-radius: 14px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.6);
   }
-  .dialog .confirm { margin-top: 10px; font-size: 18px; padding: 16px; }
+  .dialog .confirm { margin-top: 12px; font-size: 18px; padding: 15px; }
 
-  /* ---------- Toast ---------- */
+  /* ---------- Toast: a Chance card ---------- */
   .toast {
     position: fixed;
     left: 50%;
     top: calc(10px + env(safe-area-inset-top, 0px));
-    transform: translateX(-50%) translateY(-30px);
-    background: #111;
-    color: #fff;
-    padding: 14px 22px;
-    border-radius: 999px;
-    font-weight: 700;
+    transform: translateX(-50%) translateY(-40px) rotate(-2deg);
+    background: var(--chance);
+    color: var(--ink);
+    border: 3px solid #fff;
+    padding: 12px 22px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 16px;
     opacity: 0;
-    transition: opacity .2s, transform .2s;
+    transition: opacity .2s, transform .3s cubic-bezier(.2,1.4,.4,1);
     pointer-events: none;
     max-width: calc(100% - 32px);
     text-align: center;
     z-index: 30;
+    box-shadow: 0 6px 0 rgba(0,0,0,.25);
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(-1deg); }
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Monopoly <span>Bank</span></h1>
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true">
+      <path d="M4 16 17 5l13 11v14H4z" fill="#2fa463" stroke="#0b3a26" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="13" y="20" width="8" height="10" fill="#0b3a26"/>
+      <rect x="22" y="7" width="4" height="7" fill="#2fa463" stroke="#0b3a26" stroke-width="2"/>
+    </svg>
+    <h1>Monopoly <span>Bank</span></h1>
+  </div>
   <div class="header-actions">
     <button class="btn-ghost code-badge hidden" id="codeBadge"></button>
     <button class="btn-ghost hidden" id="viewBtn"></button>
-    <button class="btn-ghost hidden" id="undoBtn">Undo</button>
+    <button class="btn-ghost" id="soundBtn" aria-label="Sound"></button>
+    <button class="btn-ghost hidden" id="undoBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+      Undo
+    </button>
     <button class="btn-ghost hidden" id="newGameBtn">New game</button>
     <button class="btn-ghost hidden" id="leaveBtn">Leave</button>
   </div>
@@ -411,9 +588,14 @@
 
 <!-- Setup -->
 <section class="setup hidden" id="setup">
+  <div class="setup-hero">
+    <h2>Put the paper money away.</h2>
+    <p>Name the players, set the rules, and the iPad does the banking.</p>
+  </div>
+
   <div class="card hidden" id="joinCard">
     <h2>Join a game</h2>
-    <p class="join-msg" style="margin:0 0 10px">Using your phone as the calculator? Enter the code shown on the iPad.</p>
+    <p class="join-msg" style="margin:0 0 12px">Using your phone as the keypad? Enter the code shown on the iPad.</p>
     <form class="join-row" id="joinForm">
       <input id="joinCode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Game code">
       <button class="confirm" id="joinBtn" type="submit">Join</button>
@@ -458,7 +640,7 @@
   <section>
     <div class="players" id="players"></div>
     <div class="pot hidden" id="pot">
-      <span class="label">Free Parking pot</span>
+      <span class="label"><span class="p-badge">P</span>Free Parking</span>
       <span class="amt" id="potAmt"></span>
     </div>
 
@@ -471,15 +653,15 @@
   </section>
 
   <section id="transferSection">
-    <div class="card transfer">
-      <div class="row-label">From</div>
+    <div class="card till">
+      <div class="row-label">Who pays</div>
       <div class="chips" id="fromChips"></div>
-      <div class="row-label">To</div>
+      <div class="row-label" style="margin-top:10px">Who gets it</div>
       <div class="chips" id="toChips"></div>
 
-      <div class="amount-display" id="amountDisplay"></div>
+      <div class="register" id="amountDisplay"></div>
 
-      <div class="quick" id="quick"></div>
+      <div class="notes" id="quick"></div>
       <div class="keypad" id="keypad"></div>
 
       <button class="confirm" id="confirmBtn" disabled>Choose who pays</button>
@@ -490,7 +672,7 @@
 <!-- Connect a phone -->
 <div class="overlay hidden" id="connectDialog" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
   <div class="card dialog">
-    <h3 id="connectTitle">Use your phone as the calculator?</h3>
+    <h3 id="connectTitle">Use your phone as the keypad?</h3>
     <p>The iPad shows everyone's balances. You enter payments on your phone.</p>
     <ol>
       <li>Open this same page on your phone, signed in to the same claude.ai account.</li>
@@ -502,18 +684,28 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 (() => {
   const STORAGE_KEY = 'monopoly-bank-v1';
   const SESSION_KEY = 'monopoly-bank-session';
+  const SOUND_KEY = 'monopoly-bank-sound';
   const COLORS = ['#e53935', '#1e88e5', '#43a047', '#fbc02d', '#8e24aa', '#fb8c00', '#00acc1', '#6d4c41'];
-  const QUICK_AMOUNTS = [10, 50, 100, 200, 500];
+  // Quick-add amounts, each tinted like that banknote in the box
+  const NOTES = [
+    { v: 10, color: '#f7e26b' },
+    { v: 20, color: '#9be08f' },
+    { v: 50, color: '#8fc9f0' },
+    { v: 100, color: '#e8d2a6' },
+    { v: 500, color: '#f7b267' },
+  ];
   const MAX_PLAYERS = 8;
   const MAX_LOG = 300;
   // No 0/O or 1/I/L so codes are easy to read across the table
   const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const $ = (id) => document.getElementById(id);
   let state = load(STORAGE_KEY);
@@ -535,6 +727,168 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
   }
   function saveSession() { store(SESSION_KEY, session); }
+
+  // ---------- Sound ----------
+  // Every sound is synthesised, so there are no audio files to load.
+  let soundOn = load(SOUND_KEY) !== false;
+  let audio = null;
+  function ctx() {
+    if (!soundOn) return null;
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      return audio;
+    } catch (e) {
+      return null;
+    }
+  }
+  function tone(ac, { freq, type = 'sine', start = 0, dur = .15, vol = .2, to }) {
+    const t = ac.currentTime + start;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t + dur + .02);
+  }
+  function noise(ac, { start = 0, dur = .08, vol = .15, freq = 3000 }) {
+    const t = ac.currentTime + start;
+    const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = ac.createBufferSource();
+    const f = ac.createBiquadFilter();
+    const g = ac.createGain();
+    f.type = 'bandpass';
+    f.frequency.value = freq;
+    g.gain.value = vol;
+    src.buffer = buf;
+    src.connect(f).connect(g).connect(ac.destination);
+    src.start(t);
+  }
+  const sfx = {
+    key() {
+      const ac = ctx(); if (!ac) return;
+      tone(ac, { freq: 1400, type: 'square', dur: .03, vol: .04 });
+    },
+    note() {
+      const ac = ctx(); if (!ac) return;
+      noise(ac, { dur: .12, vol: .25, freq: 5000 });
+    },
+    select() {
+      const ac = ctx(); if (!ac) return;
+      tone(ac, { freq: 660, type: 'triangle', dur: .07, vol: .08, to: 880 });
+    },
+    // Cash register: drawer thunk, then the bell
+    kaching() {
+      const ac = ctx(); if (!ac) return;
+      noise(ac, { dur: .06, vol: .4, freq: 900 });
+      tone(ac, { freq: 140, type: 'square', dur: .08, vol: .1, to: 60 });
+      tone(ac, { freq: 2093, start: .08, dur: .5, vol: .18 });
+      tone(ac, { freq: 2637, start: .12, dur: .6, vol: .14 });
+      tone(ac, { freq: 3136, start: .16, dur: .7, vol: .08 });
+    },
+    go() {
+      const ac = ctx(); if (!ac) return;
+      [523, 659, 784, 1047].forEach((f, i) => tone(ac, { freq: f, type: 'triangle', start: i * .09, dur: .25, vol: .16 }));
+      tone(ac, { freq: 1568, type: 'triangle', start: .38, dur: .5, vol: .14 });
+      [0, .05, .1, .15, .2].forEach((s) => tone(ac, { freq: 2400 + Math.random() * 1200, start: .4 + s, dur: .12, vol: .05 }));
+    },
+    jackpot() {
+      const ac = ctx(); if (!ac) return;
+      for (let i = 0; i < 10; i++) tone(ac, { freq: 1800 + Math.random() * 1600, start: i * .06, dur: .2, vol: .08 });
+      [784, 988, 1175, 1568].forEach((f, i) => tone(ac, { freq: f, type: 'triangle', start: .1 + i * .08, dur: .35, vol: .14 }));
+    },
+    undo() {
+      const ac = ctx(); if (!ac) return;
+      tone(ac, { freq: 900, type: 'sawtooth', dur: .25, vol: .06, to: 200 });
+    },
+    error() {
+      const ac = ctx(); if (!ac) return;
+      tone(ac, { freq: 180, type: 'square', dur: .12, vol: .08 });
+      tone(ac, { freq: 140, type: 'square', start: .13, dur: .18, vol: .08 });
+    },
+    open() {
+      const ac = ctx(); if (!ac) return;
+      [392, 523, 659].forEach((f, i) => tone(ac, { freq: f, type: 'triangle', start: i * .07, dur: .2, vol: .12 }));
+    },
+  };
+  function renderSoundBtn() {
+    $('soundBtn').innerHTML = soundOn
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>Sound on'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>Sound off';
+  }
+
+  // ---------- Money burst ----------
+  const fx = $('fx');
+  const fxCtx = fx.getContext('2d');
+  let particles = [];
+  let fxRunning = false;
+  function burst(el, count = 36) {
+    if (reduceMotion || !el) return;
+    const r = el.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    if (fx.width !== innerWidth * dpr) { fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; }
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 3;
+    for (let i = 0; i < count; i++) {
+      const coin = Math.random() < .35;
+      const note = NOTES[Math.floor(Math.random() * NOTES.length)];
+      particles.push({
+        x: cx, y: cy,
+        vx: (Math.random() - .5) * 14,
+        vy: -Math.random() * 13 - 5,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - .5) * .4,
+        coin,
+        color: coin ? '#f6c42e' : note.color,
+        life: 1,
+      });
+    }
+    if (!fxRunning) { fxRunning = true; requestAnimationFrame(stepFx); }
+  }
+  function stepFx() {
+    const dpr = window.devicePixelRatio || 1;
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fxCtx.clearRect(0, 0, innerWidth, innerHeight);
+    particles = particles.filter((p) => p.life > 0 && p.y < innerHeight + 40);
+    for (const p of particles) {
+      p.vy += .45;
+      p.vx *= .99;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life -= .008;
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.min(1, p.life * 2);
+      fxCtx.translate(p.x, p.y);
+      fxCtx.rotate(p.rot);
+      if (p.coin) {
+        fxCtx.scale(Math.abs(Math.cos(p.rot * 3)) + .2, 1);
+        fxCtx.beginPath();
+        fxCtx.arc(0, 0, 8, 0, Math.PI * 2);
+        fxCtx.fillStyle = p.color;
+        fxCtx.fill();
+        fxCtx.strokeStyle = '#b98a06';
+        fxCtx.lineWidth = 2;
+        fxCtx.stroke();
+      } else {
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(-14, -7, 28, 14);
+        fxCtx.strokeStyle = 'rgba(0,0,0,.25)';
+        fxCtx.lineWidth = 1.5;
+        fxCtx.strokeRect(-11, -4.5, 22, 9);
+      }
+      fxCtx.restore();
+    }
+    if (particles.length) requestAnimationFrame(stepFx);
+    else { fxRunning = false; fxCtx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
 
   // ---------- Shared game (claude.ai db) ----------
   // When the page runs on claude.ai, the game lives at games/<CODE> so a
@@ -590,13 +944,26 @@
         }
         return;
       }
+      const prev = state;
       state = JSON.parse(JSON.stringify(snap.data()));
       store(STORAGE_KEY, state);
-      if (!$('game').classList.contains('hidden')) render();
-      else if (session.role === 'calc') showGame();
+      if (!$('game').classList.contains('hidden')) {
+        render();
+        announceRemote(prev, state);
+      } else if (session.role === 'calc') showGame();
     }, () => {
       toast('Lost connection to the shared game. Reload the page to reconnect.');
     });
+  }
+
+  // Play the matching sound when the other device makes a change.
+  function announceRemote(prev, next) {
+    if (!prev || !prev.log || !next.log) return;
+    const prevTop = prev.log[0] && prev.log[0].time;
+    const nextTop = next.log[0] && next.log[0].time;
+    if (prevTop === nextTop) return;
+    if (next.log.length < prev.log.length || (next.log.length === prev.log.length && !nextTop)) { sfx.undo(); return; }
+    soundFor(next.log[0]);
   }
 
   function randomCode() {
@@ -653,11 +1020,13 @@
     if (code.length !== 4) {
       msg.textContent = 'Game codes are 4 letters or numbers.';
       msg.classList.add('error');
+      sfx.error();
       return;
     }
     if (!db) {
       msg.textContent = 'Joining needs this page open on claude.ai while signed in.';
       msg.classList.add('error');
+      sfx.error();
       return;
     }
     msg.textContent = 'Looking for the game…';
@@ -667,10 +1036,15 @@
       if (!snap.exists) {
         msg.textContent = `No game found with code ${code}. Check the code on the iPad.`;
         msg.classList.add('error');
+        sfx.error();
         return;
       }
       state = JSON.parse(JSON.stringify(snap.data()));
-      session = { code, role: 'calc', view: 'calc' };
+      // A big screen that joins takes the game over as the main board (for
+      // example the iPad after its browser data was cleared). A phone is the keypad.
+      session = window.innerWidth >= 700
+        ? { code, role: 'host', view: 'full' }
+        : { code, role: 'calc', view: 'calc' };
       saveSession();
       store(STORAGE_KEY, state);
       draft = { from: null, to: null, amount: '' };
@@ -678,6 +1052,7 @@
       $('joinCode').value = '';
       subscribe(code);
       showGame();
+      sfx.open();
       toast(`Joined game ${code}`);
     } catch (err) {
       msg.textContent = "Couldn't reach the game. Check your connection and try again.";
@@ -715,13 +1090,27 @@
   function escapeHtml(s) {
     return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
+  // Dark text on light player colours (yellow), white on the rest
+  function onColor(hex) {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return '#fff';
+    const n = parseInt(m[1], 16);
+    const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    return lum > 0.68 ? '#14201a' : '#fff';
+  }
   let toastTimer;
   function toast(msg) {
     const t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+  function soundFor(entry) {
+    if (!entry) return;
+    if (/passed GO/.test(entry.text)) sfx.go();
+    else if (/from Free Parking/.test(entry.text)) sfx.jackpot();
+    else sfx.kaching();
   }
 
   // ---------- Transactions ----------
@@ -731,10 +1120,12 @@
       if (id === 'pot') state.pot += amt;
       else player(id).balance += amt;
     }
-    state.log.unshift({ text, deltas, time: Date.now() });
+    const entry = { text, deltas, time: Date.now() };
+    state.log.unshift(entry);
     state.log.length = Math.min(state.log.length, MAX_LOG);
     save();
     render();
+    soundFor(entry);
     toast(text);
   }
 
@@ -747,6 +1138,7 @@
     }
     save();
     render();
+    sfx.undo();
     toast(`Undid: ${entry.text}`);
   }
 
@@ -795,12 +1187,15 @@
     const amount = parseInt(draft.amount, 10);
     const text = describe(draft.from, draft.to, amount);
     const deltas = computeDeltas(draft.from, draft.to, amount);
+    const jackpotTo = draft.from === 'pot' ? draft.to : null;
     draft = { from: null, to: null, amount: '' };
     apply(text, deltas);
+    if (jackpotTo) burst(cardFor(jackpotTo), 60);
   }
 
   // ---------- Setup ----------
   let setupPlayers = [];
+  const PIECE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6" r="3.6"/><path d="M8.5 11h7l1.6 7H6.9z"/><rect x="5" y="18.5" width="14" height="3" rx="1.2"/></svg>';
 
   function showSetup() {
     const prev = state;
@@ -827,8 +1222,9 @@
     setupPlayers.forEach((p, i) => {
       const row = document.createElement('div');
       row.className = 'player-row';
+      row.style.setProperty('--c', p.color);
       row.innerHTML = `
-        <button class="swatch" style="--c:${p.color}" aria-label="Change colour"></button>
+        <button class="swatch" style="color:${onColor(p.color)}" aria-label="Change colour">${PIECE}</button>
         <input type="text" id="playerName${i}" maxlength="16" placeholder="Player ${i + 1}" value="${escapeHtml(p.name)}">
         <button class="remove" aria-label="Remove player">×</button>`;
       row.querySelector('.swatch').onclick = () => {
@@ -839,6 +1235,7 @@
           if (!used.includes(COLORS[idx])) break;
         }
         p.color = COLORS[idx];
+        sfx.select();
         renderSetupRows();
       };
       row.querySelector('input').oninput = (e) => { p.name = e.target.value; };
@@ -855,6 +1252,7 @@
     const used = setupPlayers.map((x) => x.color);
     const color = COLORS.find((c) => !used.includes(c)) || COLORS[0];
     setupPlayers.push({ name: '', color });
+    sfx.select();
     renderSetupRows();
     const inputs = $('playerRows').querySelectorAll('input');
     inputs[inputs.length - 1].focus();
@@ -866,6 +1264,7 @@
       btn.dataset.armed = '1';
       btn.textContent = 'Tap again to replace the current game';
       btn.classList.add('danger');
+      sfx.error();
       setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Start game'; btn.classList.remove('danger'); }, 3000);
       return;
     }
@@ -899,10 +1298,13 @@
       log: [],
     };
     draft = { from: null, to: null, amount: '' };
+    shown = {};
     store(STORAGE_KEY, state);
     saveSession();
     showGame();
-    toast(`Game started. Everyone has ${money(start)}`);
+    sfx.go();
+    document.querySelectorAll('.deed').forEach((el, i) => setTimeout(() => burst(el, 14), i * 90));
+    toast(`Game on! Everyone starts with ${money(start)}`);
     if (db) {
       await ensureHostCode(true);
       openConnectDialog();
@@ -914,6 +1316,7 @@
     if (!session.code) return;
     $('connectCode').textContent = session.code;
     $('connectDialog').classList.remove('hidden');
+    sfx.open();
     $('connectYes').focus();
   }
   function closeConnectDialog(view) {
@@ -956,6 +1359,7 @@
     newBtn.classList.toggle('hidden', !host || (!inGame && !state));
     newBtn.textContent = inGame ? 'New game' : 'Back to game';
     $('leaveBtn').classList.toggle('hidden', !(inGame && session.role === 'calc'));
+    renderSoundBtn();
   }
 
   function render() {
@@ -965,32 +1369,68 @@
     renderHeader();
   }
 
+  function cardFor(id) { return document.querySelector(`.deed[data-id="${id}"]`); }
+
+  // Balances last drawn on screen, so changes (from either device) animate.
+  let shown = {};
   function renderPlayers() {
     const box = $('players');
     box.innerHTML = '';
+    const goSvg = '<svg viewBox="0 0 22 12" aria-hidden="true"><path d="M21 6H3m5-5L2 6l6 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     state.players.forEach((p) => {
       const el = document.createElement('div');
-      el.className = 'player';
+      el.className = 'deed';
+      el.dataset.id = p.id;
       el.style.setProperty('--c', p.color);
+      el.style.setProperty('--on-c', onColor(p.color));
       el.innerHTML = `
-        <div class="name">${escapeHtml(p.name)}</div>
+        <div class="band">${escapeHtml(p.name)}</div>
         <div class="balance ${p.balance < 0 ? 'neg' : ''}">${money(p.balance)}</div>
-        <button class="go">Pass GO +${money(state.settings.go)}</button>`;
-      el.querySelector('.go').onclick = () =>
+        <button class="go">${goSvg}Pass GO +${money(state.settings.go)}</button>`;
+      el.querySelector('.go').onclick = () => {
         apply(`${p.name} passed GO (+${money(state.settings.go)})`, { [p.id]: state.settings.go });
+        burst(cardFor(p.id));
+      };
       box.appendChild(el);
+
+      const before = shown[p.id];
+      if (before !== undefined && before !== p.balance) {
+        const diff = p.balance - before;
+        el.classList.add(diff > 0 ? 'up' : 'down');
+        const f = document.createElement('div');
+        f.className = 'float-delta ' + (diff > 0 ? 'plus' : 'minus');
+        f.textContent = (diff > 0 ? '+' : '-') + money(Math.abs(diff));
+        el.appendChild(f);
+        countUp(el.querySelector('.balance'), before, p.balance);
+      }
+      shown[p.id] = p.balance;
     });
     $('pot').classList.toggle('hidden', !state.settings.freeParking);
     $('potAmt').textContent = money(state.pot);
   }
 
+  function countUp(node, from, to) {
+    if (reduceMotion) return;
+    const t0 = performance.now();
+    const dur = 650;
+    const step = (t) => {
+      if (!node.isConnected) return;
+      const k = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      node.textContent = money(Math.round(from + (to - from) * e));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    node.textContent = money(from);
+    requestAnimationFrame(step);
+  }
+
   function chipOptions(side) {
-    const opts = [{ id: 'bank', name: 'Bank', color: '#9e9e9e' }];
+    const opts = [{ id: 'bank', name: 'Bank', color: '#5f6e66' }];
     if (state.settings.freeParking && (side === 'to' || state.pot > 0)) {
-      opts.push({ id: 'pot', name: 'Free Parking', color: 'var(--pot)' });
+      opts.push({ id: 'pot', name: 'Free Parking', color: '#f6c42e' });
     }
     state.players.forEach((p) => opts.push(p));
-    opts.push({ id: 'each', name: 'Each player', color: '#455a64' });
+    opts.push({ id: 'each', name: 'Each player', color: '#26332c' });
     return opts;
   }
 
@@ -1001,16 +1441,26 @@
     chipOptions(side).forEach((o) => {
       const b = document.createElement('button');
       b.className = 'chip' + (draft[side] === o.id ? ' selected' : '');
-      b.innerHTML = `<span class="dot" style="--c:${o.color}"></span>${escapeHtml(o.name)}`;
+      b.style.setProperty('--c', o.color);
+      b.style.setProperty('--on-c', onColor(o.color));
+      b.innerHTML = `<span class="dot"></span>${escapeHtml(o.name)}`;
       // "Each player" only makes sense when the other side is a single player
       b.disabled = (o.id === other) || (o.id === 'each' && other && !isPlayer(other))
         || (other === 'each' && !isPlayer(o.id));
       b.onclick = () => {
         draft[side] = draft[side] === o.id ? null : o.id;
+        sfx.select();
         renderTransfer();
       };
       box.appendChild(b);
     });
+  }
+
+  function bumpRegister() {
+    const r = $('amountDisplay');
+    r.classList.remove('bump');
+    void r.offsetWidth;
+    r.classList.add('bump');
   }
 
   function renderTransfer() {
@@ -1033,25 +1483,28 @@
     } else if (draft.from === 'pot' && amount > state.pot) {
       sub = `Pot only has ${money(state.pot)}`;
     }
-    $('amountDisplay').innerHTML = `<span>${money(amount)}</span><small>${sub}</small>`;
+    $('amountDisplay').innerHTML = `<span class="amt">${money(amount)}</span><small>${sub}</small>`;
 
     const btn = $('confirmBtn');
     btn.disabled = !validDraft();
     if (!draft.from) btn.textContent = 'Choose who pays';
-    else if (!draft.to) btn.textContent = 'Choose who receives';
+    else if (!draft.to) btn.textContent = 'Choose who gets it';
     else if (amount <= 0) btn.textContent = 'Enter an amount';
     else btn.textContent = validDraft() ? describe(draft.from, draft.to, amount) : 'Not a valid payment';
 
-    // The "All" quick button only appears when taking from Free Parking
+    // The "All" note only appears when taking from Free Parking
     const quick = $('quick');
     quick.innerHTML = '';
-    const quickVals = draft.from === 'pot' ? [...QUICK_AMOUNTS.slice(0, 4), 'pot'] : QUICK_AMOUNTS;
-    quickVals.forEach((v) => {
+    const notes = draft.from === 'pot' ? [...NOTES.slice(0, 4), { v: 'pot', color: '#f6c42e' }] : NOTES;
+    notes.forEach((n) => {
       const b = document.createElement('button');
-      b.textContent = v === 'pot' ? 'All' : `+${v}`;
+      b.style.setProperty('--note', n.color);
+      b.textContent = n.v === 'pot' ? 'All' : `+${n.v}`;
       b.onclick = () => {
-        draft.amount = v === 'pot' ? String(state.pot) : String((parseInt(draft.amount, 10) || 0) + v);
+        draft.amount = n.v === 'pot' ? String(state.pot) : String((parseInt(draft.amount, 10) || 0) + n.v);
+        sfx.note();
         renderTransfer();
+        bumpRegister();
       };
       quick.appendChild(b);
     });
@@ -1063,11 +1516,14 @@
     keys.forEach((k) => {
       const b = document.createElement('button');
       b.textContent = k;
+      if (k === 'C' || k === '⌫') b.className = 'fn';
       b.onclick = () => {
         if (k === 'C') draft.amount = '';
         else if (k === '⌫') draft.amount = draft.amount.slice(0, -1);
         else if (draft.amount.length < 6) draft.amount = (draft.amount + k).replace(/^0+/, '');
+        sfx.key();
         renderTransfer();
+        bumpRegister();
       };
       pad.appendChild(b);
     });
@@ -1076,12 +1532,18 @@
   function renderLog() {
     const box = $('log');
     if (!state.log.length) {
-      box.innerHTML = '<li class="empty">No transactions yet</li>';
+      box.innerHTML = '<li class="empty">No payments yet. Pass GO to get things going.</li>';
       return;
     }
     box.innerHTML = state.log.map((e) => {
       const t = new Date(e.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return `<li><span>${escapeHtml(e.text)}</span><time>${t}</time></li>`;
+      // Colour the row by whoever gained the most in it
+      let top = null;
+      for (const [id, amt] of Object.entries(e.deltas)) {
+        if (id !== 'pot' && player(id) && (!top || amt > e.deltas[top])) top = id;
+      }
+      const c = top ? player(top).color : '#f6c42e';
+      return `<li><span class="who" style="--c:${c}"></span><span class="text">${escapeHtml(e.text)}</span><time>${t}</time></li>`;
     }).join('');
   }
 
@@ -1093,6 +1555,12 @@
   $('undoBtn').onclick = undo;
   $('joinForm').onsubmit = joinGame;
   $('codeBadge').onclick = openConnectDialog;
+  $('soundBtn').onclick = () => {
+    soundOn = !soundOn;
+    store(SOUND_KEY, soundOn);
+    renderSoundBtn();
+    if (soundOn) sfx.kaching();
+  };
   $('viewBtn').onclick = () => {
     if (session.view === 'display') setView('full');
     else openConnectDialog();
@@ -1104,7 +1572,10 @@
     if ($('setup').classList.contains('hidden')) showSetup();
     else showGame();
   };
+  // Browsers only allow sound after a tap; wake the audio on the first one.
+  document.addEventListener('pointerdown', () => ctx(), { once: true });
 
+  renderSoundBtn();
   if (state) showGame();
   else showSetup();
 
