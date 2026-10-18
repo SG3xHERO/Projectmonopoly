@@ -215,21 +215,51 @@
   body.playing.view-calc .notes button { height: 34px; font-size: 15px; }
   body.playing.view-calc .keypad { flex: 1; min-height: 136px; grid-auto-rows: 1fr; gap: 6px; }
   body.playing.view-calc .keypad button { padding: 0; font-size: 24px; }
-  @media (max-height: 620px) {
-    body.playing.view-calc header { padding-block: 5px; }
-    body.playing.view-calc main { gap: 8px; padding-block: 0 8px; }
-    body.playing.view-calc .deed { flex-basis: 92px; }
-    body.playing.view-calc .deed .band { padding: 2px 6px; font-size: 10px; }
-    body.playing.view-calc .deed .balance { font-size: 17px; padding: 2px 4px 3px; }
-    body.playing.view-calc .till { padding: 10px; }
-    body.playing.view-calc .chip { padding: 5px 3px; font-size: 12px; }
-    body.playing.view-calc .register { margin: 6px 0 5px; }
-    body.playing.view-calc .register .amt { font-size: 32px; }
-    body.playing.view-calc .notes button { height: 30px; font-size: 14px; }
-    body.playing.view-calc .keypad { min-height: 108px; gap: 5px; }
-    body.playing.view-calc .keypad button { font-size: 20px; border-radius: 10px; box-shadow: 0 3px 0 var(--key-shadow); }
-    body.playing.view-calc .confirm { padding: 10px; margin-top: 6px; }
-  }
+  /* Tighter sizes the page steps through on the device itself until the
+     till fits the screen it actually has (see fitTill). The till steps apply
+     to the phone keypad and the iPad layout; the rest only to the phone. */
+  body.playing.fit-1 .till { padding: 10px; }
+  body.playing.fit-1 .till .chip { padding: 5px 6px; font-size: 13px; }
+  body.playing.fit-1 .till .register { margin: 6px 0 5px; }
+  body.playing.fit-1 .till .register .amt { font-size: 34px; }
+  body.playing.fit-1 .till .notes button { height: 30px; font-size: 14px; }
+  body.playing.fit-1 .till .keypad { min-height: 108px; gap: 5px; }
+  body.playing.fit-1 .till .keypad button { font-size: 20px; border-radius: 10px; box-shadow: 0 3px 0 var(--key-shadow); }
+  body.playing.fit-1 .till .confirm { padding: 10px; margin-top: 6px; font-size: 16px; }
+  body.playing.view-calc.fit-1 header { padding-block: 5px; }
+  body.playing.view-calc.fit-1 main { gap: 8px; padding-block: 0 8px; }
+  body.playing.view-calc.fit-1 .deed { flex-basis: 92px; }
+  body.playing.view-calc.fit-1 .deed .band { padding: 2px 6px; font-size: 10px; }
+  body.playing.view-calc.fit-1 .deed .balance { font-size: 17px; padding: 2px 4px 3px; }
+  body.playing.view-calc.fit-1 .till .chip { padding: 5px 3px; font-size: 12px; }
+
+  body.playing.fit-2 .till { padding: 8px; }
+  body.playing.fit-2 .till .row-label { font-size: 10px; margin-bottom: 3px; }
+  body.playing.fit-2 .till .row-label + .chips + .row-label { margin-top: 5px !important; }
+  body.playing.fit-2 .till .chips { gap: 4px; }
+  body.playing.fit-2 .till .chip { padding: 4px 4px; font-size: 12px; }
+  body.playing.fit-2 .till .register { margin: 5px 0 4px; padding: 0 10px; }
+  body.playing.fit-2 .till .register .amt { font-size: 28px; }
+  body.playing.fit-2 .till .notes { gap: 4px; margin-bottom: 4px; }
+  body.playing.fit-2 .till .notes button { height: 26px; font-size: 13px; outline-offset: -4px; }
+  body.playing.fit-2 .till .keypad { min-height: 92px; gap: 4px; }
+  body.playing.fit-2 .till .keypad button { font-size: 18px; }
+  body.playing.fit-2 .till .confirm { padding: 8px; font-size: 14px; margin-top: 5px; box-shadow: 0 3px 0 var(--gold-deep); }
+  body.playing.fit-2 header { padding-block: 4px; }
+  body.playing.fit-2 .btn-ghost { padding: 6px 9px; }
+  body.playing.fit-2 .brand svg { width: 24px; height: 24px; }
+  body.playing.view-calc.fit-2 main { gap: 6px; padding-block: 0 6px; }
+  body.playing.view-calc.fit-2 .deed .band { font-size: 9px; padding: 1px 4px; }
+  body.playing.view-calc.fit-2 .deed .balance { font-size: 14px; padding: 1px 4px 2px; }
+  body.playing.view-calc.fit-2 .till .chip { padding: 4px 2px; font-size: 11.5px; }
+
+  /* Last resort on a very short screen */
+  body.playing.fit-3 .till .row-label { display: none; }
+  body.playing.fit-3 .till .chips + .row-label + .chips { margin-top: 6px; }
+  body.playing.fit-3 .till .keypad { min-height: 80px; }
+  body.playing.fit-3 header h1 { font-size: 18px; }
+  body.playing.view-calc.fit-3 main > section:first-child { display: none; }
+
   body.playing.view-calc .confirm {
     flex-shrink: 0;
     margin-top: 8px;
@@ -1397,6 +1427,7 @@
     saveSession();
     applyView();
     renderHeader();
+    fitTill();
   }
   function applyView() {
     document.body.classList.toggle('view-display', session.view === 'display');
@@ -1436,6 +1467,25 @@
     renderTransfer();
     renderLog();
     renderHeader();
+    fitTill();
+  }
+
+  // The keypad must never need scrolling, whatever room the browser, the
+  // claude.ai frame and the notch leave. Measure, then step down sizes.
+  // (A phone showing the full layout scrolls as a normal page instead.)
+  const FIT_LEVELS = 3;
+  function fitTill() {
+    const body = document.body;
+    for (let i = 1; i <= FIT_LEVELS; i++) body.classList.remove('fit-' + i);
+    if ($('game').classList.contains('hidden') || session.view === 'display') return;
+    if (session.view !== 'calc' && window.innerWidth < 700) return;
+    const till = document.querySelector('.till');
+    const key = document.querySelector('.keypad button');
+    const tooBig = () =>
+      till.scrollHeight > till.clientHeight + 1
+      || document.documentElement.scrollHeight > window.innerHeight + 1
+      || (key && key.getBoundingClientRect().height < 40);
+    for (let i = 1; i <= FIT_LEVELS && tooBig(); i++) body.classList.add('fit-' + i);
   }
 
   function cardFor(id) { return document.querySelector(`.deed[data-id="${id}"]`); }
@@ -1511,7 +1561,7 @@
     const other = side === 'from' ? draft.to : draft.from;
     const opts = chipOptions(side);
     // On the phone the chips sit in a grid; go to 5 across when there are many
-    box.style.setProperty('--cols', opts.length > 8 ? 5 : 4);
+    box.style.setProperty('--cols', opts.length > 8 && window.innerWidth >= 380 ? 5 : 4);
     box.innerHTML = '';
     opts.forEach((o) => {
       const b = document.createElement('button');
@@ -1529,6 +1579,7 @@
         if (draft.from === 'go' && o.id === 'go') draft.amount = String(state.settings.go);
         sfx.select();
         renderTransfer();
+        fitTill();
       };
       box.appendChild(b);
     });
@@ -1652,6 +1703,13 @@
   };
   // Browsers only allow sound after a tap; wake the audio on the first one.
   document.addEventListener('pointerdown', () => ctx(), { once: true });
+
+  let fitTimer;
+  const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitTill, 80); };
+  window.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', refit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', refit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
 
   renderSoundBtn();
   if (state) showGame();
