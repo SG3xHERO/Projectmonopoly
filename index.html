@@ -11,6 +11,7 @@
 <title>Monopoly Bank</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
+  /* Layout: board-felt green ground, white paper cards; balances left, keypad right. */
   :root {
     --bg: #0f3d2e;
     --panel: #ffffff;
@@ -22,6 +23,7 @@
     --accent-ink: #ffffff;
     --danger: #c8322b;
     --pot: #e0a100;
+    --gold: #ffd54a;
     --radius: 16px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -42,32 +44,37 @@
     cursor: pointer;
     touch-action: manipulation;
   }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   input { font: inherit; -webkit-user-select: text; user-select: text; }
   .hidden { display: none !important; }
 
   /* ---------- Header ---------- */
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px 12px;
     padding-block: 14px;
     padding-left: max(20px, env(safe-area-inset-left, 0px));
     padding-right: max(20px, env(safe-area-inset-right, 0px));
     color: #fff;
   }
   header h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
-  header h1 span { color: #ffd54a; }
-  .header-actions { display: flex; gap: 10px; }
+  header h1 span { color: var(--gold); }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn-ghost {
     background: rgba(255,255,255,.14);
     color: #fff;
-    padding: 10px 16px;
+    padding: 10px 14px;
     border-radius: 12px;
     font-weight: 600;
   }
   .btn-ghost:active { background: rgba(255,255,255,.28); }
   .btn-ghost:disabled { opacity: .4; }
+  .code-badge { letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .code-badge b { color: var(--gold); }
+  .code-badge:disabled { opacity: 1; cursor: default; }
 
   /* ---------- Layout ---------- */
   main {
@@ -81,6 +88,7 @@
   }
   @media (max-width: 699px) {
     main { grid-template-columns: 1fr; }
+    header h1 { font-size: 19px; }
   }
   /* While playing on a tablet, everything fits one screen; only History scrolls. */
   @media (min-width: 700px) {
@@ -98,7 +106,7 @@
     body.playing .history { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
     body.playing .log { flex: 1; max-height: none; }
     body.playing .transfer { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
-    body.playing .keypad { flex: 1; min-height: 180px; grid-auto-rows: 1fr; }
+    body.playing .keypad { flex: 1; min-height: 140px; grid-auto-rows: 1fr; }
     body.playing .keypad button { padding: 0; }
     body.playing .confirm { flex-shrink: 0; padding: 14px; }
     body.playing main > section:first-child { overflow-y: auto; }
@@ -114,8 +122,28 @@
     body.playing .chip { padding: 6px 11px; font-size: 15px; }
     body.playing .amount-display { font-size: 30px; padding: 8px 14px; margin: 8px 0 6px; }
     body.playing .quick button { padding: 8px 0; }
-    body.playing .keypad { min-height: 140px; }
+
+    /* Display-only iPad: the phone is the keypad, so balances get the whole screen. */
+    body.view-display main { grid-template-columns: minmax(0, 1fr); }
+    body.view-display .players { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    body.view-display .player { padding: 16px 18px; gap: 8px; }
+    body.view-display .player .name { font-size: 22px; }
+    body.view-display .player .balance { font-size: 46px; }
+    body.view-display .pot .amt { font-size: 32px; }
   }
+  body.view-display #transferSection { display: none; }
+
+  /* Phone keypad: keypad first, balances underneath, history lives on the iPad. */
+  body.view-calc #transferSection { order: -1; }
+  body.view-calc .history { display: none; }
+  body.view-calc .players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  body.view-calc .player { padding: 8px 10px; gap: 4px; border-left-width: 7px; }
+  body.view-calc .player .name { font-size: 15px; }
+  body.view-calc .player .balance { font-size: 22px; }
+  body.view-calc .player .go { padding: 6px; font-size: 13px; }
+  body.view-calc .pot { margin-top: 8px; padding: 8px 12px; }
+  body.view-calc .pot .amt { font-size: 20px; }
+
   .card {
     background: var(--panel);
     border-radius: var(--radius);
@@ -145,6 +173,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
   }
   .player .name { font-weight: 700; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .player .balance { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -196,11 +225,14 @@
     padding: 12px 16px;
     font-size: 34px;
     font-weight: 800;
-    text-align: right;
     font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
-  .amount-display { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .amount-display small { order: -1; font-size: 14px; font-weight: 600; color: var(--muted); text-align: left; }
+  .amount-display span { margin-left: auto; }
+  .amount-display small { order: -1; font-size: 14px; font-weight: 600; color: var(--muted); }
 
   .quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
   .quick button {
@@ -231,6 +263,8 @@
     font-weight: 800;
   }
   .confirm:disabled { background: #b9c4be; }
+  .confirm.danger { background: var(--danger); }
+  .confirm.secondary { background: var(--panel-2); color: var(--ink); }
 
   /* ---------- History ---------- */
   .history { margin-top: 16px; }
@@ -263,9 +297,29 @@
     padding-block: 0 40px;
     padding-left: max(20px, env(safe-area-inset-left, 0px));
     padding-right: max(20px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
   .setup .card { padding: 22px; }
   .setup h2 { font-size: 13px; }
+  .join-row { display: flex; gap: 10px; }
+  .join-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .join-row input:focus { outline: none; border-color: var(--accent); }
+  .join-row .confirm { width: auto; margin: 0; padding: 0 24px; }
+  .join-msg { margin: 10px 0 0; font-size: 14px; color: var(--muted); min-height: 1em; }
+  .join-msg.error { color: var(--danger); font-weight: 600; }
   .player-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
   .player-row input[type=text] {
     flex: 1;
@@ -294,6 +348,32 @@
   .toggle input { width: 26px; height: 26px; accent-color: var(--accent); }
   .hint { color: var(--muted); font-size: 13px; margin: 4px 0 0 38px; }
 
+  /* ---------- Connect-a-phone dialog ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 25, 18, .72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+  }
+  .dialog { max-width: 460px; width: 100%; text-align: center; }
+  .dialog h3 { margin: 0 0 6px; font-size: 22px; text-wrap: balance; }
+  .dialog p { margin: 0; color: var(--muted); line-height: 1.45; }
+  .dialog ol { text-align: left; margin: 14px 0; padding-left: 22px; line-height: 1.6; }
+  .big-code {
+    margin: 14px 0 4px;
+    font-size: 56px;
+    font-weight: 900;
+    letter-spacing: 12px;
+    padding-left: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--bg);
+  }
+  .dialog .confirm { margin-top: 10px; font-size: 18px; padding: 16px; }
+
   /* ---------- Toast ---------- */
   .toast {
     position: fixed;
@@ -310,8 +390,10 @@
     pointer-events: none;
     max-width: calc(100% - 32px);
     text-align: center;
+    z-index: 30;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 </style>
 </head>
 <body>
@@ -319,13 +401,26 @@
 <header>
   <h1>Monopoly <span>Bank</span></h1>
   <div class="header-actions">
+    <button class="btn-ghost code-badge hidden" id="codeBadge"></button>
+    <button class="btn-ghost hidden" id="viewBtn"></button>
     <button class="btn-ghost hidden" id="undoBtn">Undo</button>
     <button class="btn-ghost hidden" id="newGameBtn">New game</button>
+    <button class="btn-ghost hidden" id="leaveBtn">Leave</button>
   </div>
 </header>
 
 <!-- Setup -->
 <section class="setup hidden" id="setup">
+  <div class="card hidden" id="joinCard">
+    <h2>Join a game</h2>
+    <p class="join-msg" style="margin:0 0 10px">Using your phone as the calculator? Enter the code shown on the iPad.</p>
+    <form class="join-row" id="joinForm">
+      <input id="joinCode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Game code">
+      <button class="confirm" id="joinBtn" type="submit">Join</button>
+    </form>
+    <p class="join-msg" id="joinMsg"></p>
+  </div>
+
   <div class="card">
     <h2>Players</h2>
     <div id="playerRows"></div>
@@ -375,7 +470,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="transferSection">
     <div class="card transfer">
       <div class="row-label">From</div>
       <div class="chips" id="fromChips"></div>
@@ -392,30 +487,214 @@
   </section>
 </main>
 
+<!-- Connect a phone -->
+<div class="overlay hidden" id="connectDialog" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
+  <div class="card dialog">
+    <h3 id="connectTitle">Use your phone as the calculator?</h3>
+    <p>The iPad shows everyone's balances. You enter payments on your phone.</p>
+    <ol>
+      <li>Open this same page on your phone, signed in to the same claude.ai account.</li>
+      <li>Tap <b>Join</b> and enter this code:</li>
+    </ol>
+    <div class="big-code" id="connectCode"></div>
+    <button class="confirm" id="connectYes">Yes, use my phone</button>
+    <button class="confirm secondary" id="connectNo">No, use the iPad keypad</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 (() => {
   const STORAGE_KEY = 'monopoly-bank-v1';
+  const SESSION_KEY = 'monopoly-bank-session';
   const COLORS = ['#e53935', '#1e88e5', '#43a047', '#fbc02d', '#8e24aa', '#fb8c00', '#00acc1', '#6d4c41'];
   const QUICK_AMOUNTS = [10, 50, 100, 200, 500];
   const MAX_PLAYERS = 8;
+  const MAX_LOG = 300;
+  // No 0/O or 1/I/L so codes are easy to read across the table
+  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
   const $ = (id) => document.getElementById(id);
-  let state = load();
+  let state = load(STORAGE_KEY);
+  // role: 'host' runs the game (the iPad), 'calc' is a phone joined by code.
+  // view: 'full' (balances + keypad), 'display' (balances only), 'calc' (keypad first).
+  let session = Object.assign({ code: null, role: 'host', view: 'full' }, load(SESSION_KEY));
   let draft = { from: null, to: null, amount: '' };
 
   // ---------- Persistence ----------
-  function load() {
+  function load(key) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
     }
   }
+  function store(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
+  }
+  function saveSession() { store(SESSION_KEY, session); }
+
+  // ---------- Shared game (claude.ai db) ----------
+  // When the page runs on claude.ai, the game lives at games/<CODE> so a
+  // phone can join it. Elsewhere it stays on this device only.
+  let db = null;
+  let unsubscribe = null;
+  let writing = false;
+  let dirty = false;
+
+  function gameRef(code) { return db.doc('games/' + code); }
+
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+    store(STORAGE_KEY, state);
+    if (db && session.code) pushState();
+  }
+
+  // One write at a time; a burst of taps collapses into the latest state.
+  async function pushState() {
+    if (writing) { dirty = true; return; }
+    writing = true;
+    try {
+      do {
+        dirty = false;
+        const body = JSON.parse(JSON.stringify(state));
+        try {
+          await gameRef(session.code).set(body);
+        } catch (e) {
+          if (e && e.code === 'unavailable') {
+            await new Promise((r) => setTimeout(r, 400 + Math.random() * 600));
+            try { await gameRef(session.code).set(body); } catch (e2) { toast("Couldn't sync. Check your connection."); }
+          } else {
+            toast("Couldn't sync this change to the other device.");
+          }
+        }
+      } while (dirty);
+    } finally {
+      writing = false;
+    }
+  }
+
+  function subscribe(code) {
+    if (unsubscribe) unsubscribe();
+    unsubscribe = gameRef(code).onSnapshot((snap) => {
+      // Ignore echoes while our own writes are still going out, so a stale
+      // snapshot can't roll back a tap that hasn't landed yet.
+      if (writing) return;
+      if (!snap.exists) {
+        if (snap.metadata.fromCache) return;
+        if (session.role === 'host' && state) pushState();
+        else if (session.role === 'calc') {
+          toast('That game is no longer available.');
+          leaveGame();
+        }
+        return;
+      }
+      state = JSON.parse(JSON.stringify(snap.data()));
+      store(STORAGE_KEY, state);
+      if (!$('game').classList.contains('hidden')) render();
+      else if (session.role === 'calc') showGame();
+    }, () => {
+      toast('Lost connection to the shared game. Reload the page to reconnect.');
+    });
+  }
+
+  function randomCode() {
+    let c = '';
+    for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    return c;
+  }
+
+  async function newCode() {
+    for (let i = 0; i < 5; i++) {
+      const code = randomCode();
+      try {
+        const snap = await gameRef(code).get();
+        if (!snap.exists) return code;
+      } catch (e) {
+        return code;
+      }
+    }
+    return randomCode();
+  }
+
+  // The iPad's game gets a code the first time the shared store is available.
+  // On a reload the shared copy wins, since the phone may have kept playing.
+  async function ensureHostCode(fresh) {
+    if (!db || session.role !== 'host' || !state) return;
+    if (!session.code) {
+      session.code = await newCode();
+      saveSession();
+      fresh = true;
+    }
+    if (!fresh) {
+      try {
+        const snap = await gameRef(session.code).get();
+        if (snap.exists) {
+          state = JSON.parse(JSON.stringify(snap.data()));
+          store(STORAGE_KEY, state);
+          render();
+        } else {
+          fresh = true;
+        }
+      } catch (e) { /* keep the local copy; the subscription catches up */ }
+    }
+    state.code = session.code;
+    if (fresh) pushState();
+    subscribe(session.code);
+    renderHeader();
+  }
+
+  async function joinGame(e) {
+    e.preventDefault();
+    const code = $('joinCode').value.trim().toUpperCase();
+    const msg = $('joinMsg');
+    msg.classList.remove('error');
+    if (code.length !== 4) {
+      msg.textContent = 'Game codes are 4 letters or numbers.';
+      msg.classList.add('error');
+      return;
+    }
+    if (!db) {
+      msg.textContent = 'Joining needs this page open on claude.ai while signed in.';
+      msg.classList.add('error');
+      return;
+    }
+    msg.textContent = 'Looking for the game…';
+    $('joinBtn').disabled = true;
+    try {
+      const snap = await gameRef(code).get();
+      if (!snap.exists) {
+        msg.textContent = `No game found with code ${code}. Check the code on the iPad.`;
+        msg.classList.add('error');
+        return;
+      }
+      state = JSON.parse(JSON.stringify(snap.data()));
+      session = { code, role: 'calc', view: 'calc' };
+      saveSession();
+      store(STORAGE_KEY, state);
+      draft = { from: null, to: null, amount: '' };
+      msg.textContent = '';
+      $('joinCode').value = '';
+      subscribe(code);
+      showGame();
+      toast(`Joined game ${code}`);
+    } catch (err) {
+      msg.textContent = "Couldn't reach the game. Check your connection and try again.";
+      msg.classList.add('error');
+    } finally {
+      $('joinBtn').disabled = false;
+    }
+  }
+
+  function leaveGame() {
+    if (unsubscribe) unsubscribe();
+    unsubscribe = null;
+    session = { code: null, role: 'host', view: 'full' };
+    saveSession();
+    state = null;
+    store(STORAGE_KEY, null);
+    showSetup();
   }
 
   // ---------- Helpers ----------
@@ -453,6 +732,7 @@
       else player(id).balance += amt;
     }
     state.log.unshift({ text, deltas, time: Date.now() });
+    state.log.length = Math.min(state.log.length, MAX_LOG);
     save();
     render();
     toast(text);
@@ -513,9 +793,10 @@
   function confirmDraft() {
     if (!validDraft()) return;
     const amount = parseInt(draft.amount, 10);
-    apply(describe(draft.from, draft.to, amount), computeDeltas(draft.from, draft.to, amount));
+    const text = describe(draft.from, draft.to, amount);
+    const deltas = computeDeltas(draft.from, draft.to, amount);
     draft = { from: null, to: null, amount: '' };
-    renderTransfer();
+    apply(text, deltas);
   }
 
   // ---------- Setup ----------
@@ -535,10 +816,9 @@
     renderSetupRows();
     $('setup').classList.remove('hidden');
     $('game').classList.add('hidden');
-    document.body.classList.remove('playing');
-    $('undoBtn').classList.add('hidden');
-    $('newGameBtn').classList.toggle('hidden', !prev);
-    $('newGameBtn').textContent = 'Back to game';
+    document.body.classList.remove('playing', 'view-display', 'view-calc');
+    $('joinCard').classList.toggle('hidden', !db);
+    renderHeader();
   }
 
   function renderSetupRows() {
@@ -549,7 +829,7 @@
       row.className = 'player-row';
       row.innerHTML = `
         <button class="swatch" style="--c:${p.color}" aria-label="Change colour"></button>
-        <input type="text" maxlength="16" placeholder="Player ${i + 1}" value="${escapeHtml(p.name)}">
+        <input type="text" id="playerName${i}" maxlength="16" placeholder="Player ${i + 1}" value="${escapeHtml(p.name)}">
         <button class="remove" aria-label="Remove player">×</button>`;
       row.querySelector('.swatch').onclick = () => {
         const used = setupPlayers.map((x) => x.color);
@@ -580,21 +860,29 @@
     inputs[inputs.length - 1].focus();
   }
 
-  function startGame() {
+  async function startGame() {
     const btn = $('startBtn');
-    if (state && !btn.dataset.armed) {
+    if (state && session.role === 'host' && !btn.dataset.armed) {
       btn.dataset.armed = '1';
       btn.textContent = 'Tap again to replace the current game';
-      btn.style.background = 'var(--danger)';
-      setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Start game'; btn.style.background = ''; }, 3000);
+      btn.classList.add('danger');
+      setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Start game'; btn.classList.remove('danger'); }, 3000);
       return;
     }
     delete btn.dataset.armed;
     btn.textContent = 'Start game';
-    btn.style.background = '';
+    btn.classList.remove('danger');
+
+    // Starting a game on this device makes it the host. A new game keeps the
+    // same code, so a phone that's already joined follows along.
+    if (session.role !== 'host') {
+      if (unsubscribe) unsubscribe();
+      session = { code: null, role: 'host', view: 'full' };
+    }
     const start = Math.max(0, parseInt($('startMoney').value, 10) || 0);
     const go = Math.max(0, parseInt($('goMoney').value, 10) || 0);
     state = {
+      code: session.code,
       settings: {
         start,
         go,
@@ -611,27 +899,70 @@
       log: [],
     };
     draft = { from: null, to: null, amount: '' };
-    save();
+    store(STORAGE_KEY, state);
+    saveSession();
     showGame();
-    toast(`Game started — everyone has ${money(start)}`);
+    toast(`Game started. Everyone has ${money(start)}`);
+    if (db) {
+      await ensureHostCode(true);
+      openConnectDialog();
+    }
+  }
+
+  // ---------- Connect a phone ----------
+  function openConnectDialog() {
+    if (!session.code) return;
+    $('connectCode').textContent = session.code;
+    $('connectDialog').classList.remove('hidden');
+    $('connectYes').focus();
+  }
+  function closeConnectDialog(view) {
+    $('connectDialog').classList.add('hidden');
+    if (view) setView(view);
+  }
+  function setView(view) {
+    session.view = view;
+    saveSession();
+    applyView();
+    renderHeader();
+  }
+  function applyView() {
+    document.body.classList.toggle('view-display', session.view === 'display');
+    document.body.classList.toggle('view-calc', session.view === 'calc');
   }
 
   // ---------- Game rendering ----------
   function showGame() {
-    document.body.classList.add('playing');
     $('setup').classList.add('hidden');
     $('game').classList.remove('hidden');
-    $('undoBtn').classList.remove('hidden');
-    $('newGameBtn').classList.remove('hidden');
-    $('newGameBtn').textContent = 'New game';
+    document.body.classList.add('playing');
+    applyView();
     render();
+  }
+
+  function renderHeader() {
+    const inGame = !$('game').classList.contains('hidden');
+    const host = session.role === 'host';
+    const badge = $('codeBadge');
+    badge.classList.toggle('hidden', !(inGame && session.code));
+    badge.innerHTML = `Game <b>${session.code || ''}</b>`;
+    badge.disabled = !host;
+    const viewBtn = $('viewBtn');
+    viewBtn.classList.toggle('hidden', !(inGame && host && session.code));
+    viewBtn.textContent = session.view === 'display' ? 'Keypad on iPad' : 'Phone keypad';
+    $('undoBtn').classList.toggle('hidden', !inGame);
+    $('undoBtn').disabled = !state || state.log.length === 0;
+    const newBtn = $('newGameBtn');
+    newBtn.classList.toggle('hidden', !host || (!inGame && !state));
+    newBtn.textContent = inGame ? 'New game' : 'Back to game';
+    $('leaveBtn').classList.toggle('hidden', !(inGame && session.role === 'calc'));
   }
 
   function render() {
     renderPlayers();
     renderTransfer();
     renderLog();
-    $('undoBtn').disabled = state.log.length === 0;
+    renderHeader();
   }
 
   function renderPlayers() {
@@ -683,9 +1014,12 @@
   }
 
   function renderTransfer() {
-    // Drop selections that are no longer valid (e.g. pot emptied)
+    // Drop selections that are no longer valid (e.g. pot emptied, or the
+    // other device started a new game with different players)
     const fromIds = chipOptions('from').map((o) => o.id);
+    const toIds = chipOptions('to').map((o) => o.id);
     if (draft.from && !fromIds.includes(draft.from)) draft.from = null;
+    if (draft.to && !toIds.includes(draft.to)) draft.to = null;
 
     renderChips('from');
     renderChips('to');
@@ -756,9 +1090,16 @@
   $('addPlayerBtn').onclick = addSetupPlayer;
   $('startBtn').onclick = startGame;
   $('confirmBtn').onclick = confirmDraft;
-  $('undoBtn').onclick = () => {
-    undo();
+  $('undoBtn').onclick = undo;
+  $('joinForm').onsubmit = joinGame;
+  $('codeBadge').onclick = openConnectDialog;
+  $('viewBtn').onclick = () => {
+    if (session.view === 'display') setView('full');
+    else openConnectDialog();
   };
+  $('connectYes').onclick = () => closeConnectDialog('display');
+  $('connectNo').onclick = () => closeConnectDialog('full');
+  $('leaveBtn').onclick = leaveGame;
   $('newGameBtn').onclick = () => {
     if ($('setup').classList.contains('hidden')) showSetup();
     else showGame();
@@ -766,6 +1107,22 @@
 
   if (state) showGame();
   else showSetup();
+
+  // Light up game codes once the claude.ai shared store answers.
+  (async () => {
+    if (!window.claude || !window.claude.use) return;
+    try { db = await window.claude.use('db'); } catch (e) { db = null; }
+    if (!db) {
+      if (session.role === 'calc') {
+        toast("Couldn't connect to the shared game.");
+        leaveGame();
+      }
+      return;
+    }
+    if (!$('setup').classList.contains('hidden')) $('joinCard').classList.remove('hidden');
+    if (session.role === 'calc' && session.code) subscribe(session.code);
+    else await ensureHostCode();
+  })();
 })();
 </script>
 </body>

@@ -10,3 +10,4 @@ Open `index.html` in Safari (or host it, e.g. with GitHub Pages) and use **Share
 - "Each player" option for Chance/Community Chest cards (birthday, chairman, etc.)
 - History log with undo
 - Game is saved on the device, so closing the tab doesn't lose balances
+- **Phone keypad** (when opened on claude.ai): each game gets a 4-letter code. Join it from your phone to enter payments there while the iPad shows balances only. Opened as a plain file, the page runs on one device without codes.
