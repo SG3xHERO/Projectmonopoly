@@ -164,15 +164,81 @@
   }
   body.view-display #transferSection { display: none; }
 
-  /* Phone keypad: till first, balances underneath, history lives on the iPad. */
-  body.view-calc #transferSection { order: -1; }
-  body.view-calc .history { display: none; }
-  body.view-calc .players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  body.view-calc .deed .band { padding: 6px 10px; font-size: 13px; }
-  body.view-calc .deed .balance { font-size: 24px; padding: 6px 10px 2px; }
-  body.view-calc .deed .go { margin: 4px 8px 8px; padding: 6px; font-size: 12px; }
-  body.view-calc .pot { margin-top: 8px; padding: 8px 12px; }
-  body.view-calc .pot .amt { font-size: 24px; }
+  /* Phone keypad: one screen, no scrolling. A slim strip of balances on top,
+     the till filling the rest; history lives on the iPad. */
+  body.playing.view-calc { display: flex; flex-direction: column; overflow: hidden; }
+  body.playing.view-calc header { flex-shrink: 0; flex-wrap: nowrap; padding-block: 8px; }
+  body.playing.view-calc header h1 { display: none; }
+  body.playing.view-calc .header-actions { flex-wrap: nowrap; gap: 6px; }
+  body.playing.view-calc .btn-ghost { padding: 8px 10px; font-size: 14px; }
+  body.playing.view-calc .btn-label { display: none; }
+  body.playing.view-calc main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-block: 0 10px;
+  }
+  body.playing.view-calc main > section { min-width: 0; }
+  body.playing.view-calc main > section:first-child { order: -1; flex-shrink: 0; overflow: visible; padding: 0; margin: 0; }
+  body.playing.view-calc #transferSection { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.playing.view-calc .history, body.playing.view-calc .pot { display: none; }
+  body.playing.view-calc .players {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    margin: -2px -2px -8px;
+    scrollbar-width: none;
+  }
+  body.playing.view-calc .players::-webkit-scrollbar { display: none; }
+  body.playing.view-calc .deed { flex: 1 0 104px; border-width: 2px; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+  body.playing.view-calc .deed .band { padding: 4px 8px; font-size: 12px; border-radius: 9px 9px 0 0; }
+  body.playing.view-calc .deed .balance { font-size: 20px; padding: 4px 6px 0; }
+  body.playing.view-calc .deed .go { display: none; }
+  body.playing.view-calc .deed .balance { padding-bottom: 4px; }
+  body.playing.view-calc .float-delta { font-size: 18px; top: 30%; }
+  body.playing.view-calc .till { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; padding: 12px; }
+  body.playing.view-calc .row-label { margin: 0 0 4px; font-size: 11px; }
+  body.playing.view-calc .row-label + .chips + .row-label { margin-top: 8px !important; }
+  body.playing.view-calc .chips { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 5px; }
+  body.playing.view-calc .chip { padding: 7px 4px; font-size: 13px; gap: 4px; justify-content: center; min-width: 0; }
+  body.playing.view-calc .chip.selected { transform: none; }
+  body.playing.view-calc .chip .dot { width: 9px; height: 9px; flex-shrink: 0; }
+  body.playing.view-calc .chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.playing.view-calc .register { margin: 8px 0 6px; padding: 2px 12px; flex-shrink: 0; }
+  body.playing.view-calc .register .amt { font-size: 40px; }
+  body.playing.view-calc .register small { font-size: 16px; }
+  body.playing.view-calc .notes { gap: 5px; margin-bottom: 6px; flex-shrink: 0; }
+  body.playing.view-calc .notes button { height: 34px; font-size: 15px; }
+  body.playing.view-calc .keypad { flex: 1; min-height: 136px; grid-auto-rows: 1fr; gap: 6px; }
+  body.playing.view-calc .keypad button { padding: 0; font-size: 24px; }
+  @media (max-height: 620px) {
+    body.playing.view-calc header { padding-block: 5px; }
+    body.playing.view-calc main { gap: 8px; padding-block: 0 8px; }
+    body.playing.view-calc .deed { flex-basis: 92px; }
+    body.playing.view-calc .deed .band { padding: 2px 6px; font-size: 10px; }
+    body.playing.view-calc .deed .balance { font-size: 17px; padding: 2px 4px 3px; }
+    body.playing.view-calc .till { padding: 10px; }
+    body.playing.view-calc .chip { padding: 5px 3px; font-size: 12px; }
+    body.playing.view-calc .register { margin: 6px 0 5px; }
+    body.playing.view-calc .register .amt { font-size: 32px; }
+    body.playing.view-calc .notes button { height: 30px; font-size: 14px; }
+    body.playing.view-calc .keypad { min-height: 108px; gap: 5px; }
+    body.playing.view-calc .keypad button { font-size: 20px; border-radius: 10px; box-shadow: 0 3px 0 var(--key-shadow); }
+    body.playing.view-calc .confirm { padding: 10px; margin-top: 6px; }
+  }
+  body.playing.view-calc .confirm {
+    flex-shrink: 0;
+    margin-top: 8px;
+    padding: 12px;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   .card {
     background: var(--paper);
@@ -577,9 +643,9 @@
     <button class="btn-ghost code-badge hidden" id="codeBadge"></button>
     <button class="btn-ghost hidden" id="viewBtn"></button>
     <button class="btn-ghost" id="soundBtn" aria-label="Sound"></button>
-    <button class="btn-ghost hidden" id="undoBtn">
+    <button class="btn-ghost hidden" id="undoBtn" aria-label="Undo">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
-      Undo
+      <span class="btn-label">Undo</span>
     </button>
     <button class="btn-ghost hidden" id="newGameBtn">New game</button>
     <button class="btn-ghost hidden" id="leaveBtn">Leave</button>
@@ -820,8 +886,8 @@
   };
   function renderSoundBtn() {
     $('soundBtn').innerHTML = soundOn
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>Sound on'
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>Sound off';
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span class="btn-label">Sound on</span>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg><span class="btn-label">Sound off</span>';
   }
 
   // ---------- Money burst ----------
@@ -1083,10 +1149,11 @@
   function partyName(id) {
     if (id === 'bank') return 'Bank';
     if (id === 'pot') return 'Free Parking';
+    if (id === 'go') return 'GO';
     if (id === 'each') return 'each player';
     return player(id).name;
   }
-  function isPlayer(id) { return id && id !== 'bank' && id !== 'pot' && id !== 'each'; }
+  function isPlayer(id) { return id && id !== 'bank' && id !== 'pot' && id !== 'each' && id !== 'go'; }
   function escapeHtml(s) {
     return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
@@ -1145,7 +1212,7 @@
   function computeDeltas(from, to, amount) {
     const deltas = {};
     const add = (id, amt) => {
-      if (id === 'bank') return;
+      if (id === 'bank' || id === 'go') return;
       deltas[id] = (deltas[id] || 0) + amt;
     };
     if (from === 'each') {
@@ -1164,6 +1231,7 @@
   }
 
   function describe(from, to, amount) {
+    if (from === 'go') return `${partyName(to)} passed GO (+${money(amount)})`;
     if (from === 'each') return `${partyName(to)} collected ${money(amount)} from each player`;
     if (to === 'each') return `${partyName(from)} paid each player ${money(amount)}`;
     if (from === 'bank') return `${partyName(to)} received ${money(amount)} from the Bank`;
@@ -1176,7 +1244,7 @@
     const amount = parseInt(draft.amount, 10) || 0;
     if (!from || !to || amount <= 0) return false;
     if (from === to) return false;
-    if (from === 'each' && !isPlayer(to)) return false;
+    if ((from === 'each' || from === 'go') && !isPlayer(to)) return false;
     if (to === 'each' && !isPlayer(from)) return false;
     if (from === 'pot' && amount > state.pot) return false;
     return true;
@@ -1187,10 +1255,11 @@
     const amount = parseInt(draft.amount, 10);
     const text = describe(draft.from, draft.to, amount);
     const deltas = computeDeltas(draft.from, draft.to, amount);
-    const jackpotTo = draft.from === 'pot' ? draft.to : null;
+    const burstTo = draft.from === 'pot' || draft.from === 'go' ? draft.to : null;
+    const big = draft.from === 'pot';
     draft = { from: null, to: null, amount: '' };
     apply(text, deltas);
-    if (jackpotTo) burst(cardFor(jackpotTo), 60);
+    if (burstTo) burst(cardFor(burstTo), big ? 60 : 36);
   }
 
   // ---------- Setup ----------
@@ -1426,29 +1495,38 @@
 
   function chipOptions(side) {
     const opts = [{ id: 'bank', name: 'Bank', color: '#5f6e66' }];
+    // The phone has no Pass GO buttons on its balance strip, so GO is a payer there
+    if (side === 'from' && session.view === 'calc') opts.push({ id: 'go', name: 'GO', color: '#d7322b' });
     if (state.settings.freeParking && (side === 'to' || state.pot > 0)) {
-      opts.push({ id: 'pot', name: 'Free Parking', color: '#f6c42e' });
+      const potName = side === 'from' && session.view === 'calc' ? `Parking ${money(state.pot)}` : 'Free Parking';
+      opts.push({ id: 'pot', name: potName, color: '#f6c42e' });
     }
     state.players.forEach((p) => opts.push(p));
-    opts.push({ id: 'each', name: 'Each player', color: '#26332c' });
+    opts.push({ id: 'each', name: session.view === 'calc' ? 'Each' : 'Each player', color: '#26332c' });
     return opts;
   }
 
   function renderChips(side) {
     const box = $(side + 'Chips');
     const other = side === 'from' ? draft.to : draft.from;
+    const opts = chipOptions(side);
+    // On the phone the chips sit in a grid; go to 5 across when there are many
+    box.style.setProperty('--cols', opts.length > 8 ? 5 : 4);
     box.innerHTML = '';
-    chipOptions(side).forEach((o) => {
+    opts.forEach((o) => {
       const b = document.createElement('button');
       b.className = 'chip' + (draft[side] === o.id ? ' selected' : '');
       b.style.setProperty('--c', o.color);
       b.style.setProperty('--on-c', onColor(o.color));
-      b.innerHTML = `<span class="dot"></span>${escapeHtml(o.name)}`;
+      b.innerHTML = `<span class="dot"></span><span class="nm">${escapeHtml(o.name)}</span>`;
       // "Each player" only makes sense when the other side is a single player
       b.disabled = (o.id === other) || (o.id === 'each' && other && !isPlayer(other))
-        || (other === 'each' && !isPlayer(o.id));
+        || (other === 'each' && !isPlayer(o.id))
+        || (o.id === 'go' && other && !isPlayer(other))
+        || (other === 'go' && !isPlayer(o.id));
       b.onclick = () => {
         draft[side] = draft[side] === o.id ? null : o.id;
+        if (draft.from === 'go' && o.id === 'go') draft.amount = String(state.settings.go);
         sfx.select();
         renderTransfer();
       };
