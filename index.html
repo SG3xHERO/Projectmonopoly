@@ -79,8 +79,42 @@
     padding-right: max(20px, env(safe-area-inset-right, 0px));
     align-items: start;
   }
-  @media (max-width: 860px) {
+  @media (max-width: 699px) {
     main { grid-template-columns: 1fr; }
+  }
+  /* While playing on a tablet, everything fits one screen; only History scrolls. */
+  @media (min-width: 700px) {
+    body.playing { display: flex; flex-direction: column; overflow: hidden; }
+    body.playing header { flex-shrink: 0; padding-block: 10px; }
+    body.playing main {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+      padding-block: 0 12px;
+    }
+    body.playing main > section { min-height: 0; display: flex; flex-direction: column; }
+    body.playing .history { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+    body.playing .log { flex: 1; max-height: none; }
+    body.playing .transfer { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+    body.playing .keypad { flex: 1; min-height: 180px; grid-auto-rows: 1fr; }
+    body.playing .keypad button { padding: 0; }
+    body.playing .confirm { flex-shrink: 0; padding: 14px; }
+    body.playing main > section:first-child { overflow-y: auto; }
+    body.playing .players { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    body.playing .player { padding: 10px 12px; gap: 6px; }
+    body.playing .player .balance { font-size: 28px; }
+    body.playing .player .go { padding: 8px; }
+    body.playing .pot { margin-top: 10px; padding: 8px 14px; }
+    body.playing .history { margin-top: 10px; }
+    body.playing .transfer { padding: 14px; }
+    body.playing .row-label { margin: 6px 0 4px; }
+    body.playing .chips { gap: 6px; }
+    body.playing .chip { padding: 6px 11px; font-size: 15px; }
+    body.playing .amount-display { font-size: 30px; padding: 8px 14px; margin: 8px 0 6px; }
+    body.playing .quick button { padding: 8px 0; }
+    body.playing .keypad { min-height: 140px; }
   }
   .card {
     background: var(--panel);
@@ -145,7 +179,7 @@
     background: var(--panel-2);
     border: 2px solid transparent;
     border-radius: 999px;
-    padding: 10px 16px;
+    padding: 9px 14px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -156,17 +190,17 @@
   .chip:disabled { opacity: .35; }
 
   .amount-display {
-    margin: 14px 0 10px;
+    margin: 12px 0 8px;
     background: var(--panel-2);
     border-radius: 12px;
     padding: 12px 16px;
-    font-size: 40px;
+    font-size: 34px;
     font-weight: 800;
     text-align: right;
     font-variant-numeric: tabular-nums;
-    min-height: 68px;
   }
-  .amount-display small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); text-align: right; min-height: 18px; }
+  .amount-display { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .amount-display small { order: -1; font-size: 14px; font-weight: 600; color: var(--muted); text-align: left; }
 
   .quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 8px; }
   .quick button {
@@ -264,8 +298,8 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(24px + env(safe-area-inset-bottom));
-    transform: translateX(-50%) translateY(30px);
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    transform: translateX(-50%) translateY(-30px);
     background: #111;
     color: #fff;
     padding: 14px 22px;
@@ -342,7 +376,7 @@
   </section>
 
   <section>
-    <div class="card">
+    <div class="card transfer">
       <div class="row-label">From</div>
       <div class="chips" id="fromChips"></div>
       <div class="row-label">To</div>
@@ -501,6 +535,7 @@
     renderSetupRows();
     $('setup').classList.remove('hidden');
     $('game').classList.add('hidden');
+    document.body.classList.remove('playing');
     $('undoBtn').classList.add('hidden');
     $('newGameBtn').classList.toggle('hidden', !prev);
     $('newGameBtn').textContent = 'Back to game';
@@ -583,6 +618,7 @@
 
   // ---------- Game rendering ----------
   function showGame() {
+    document.body.classList.add('playing');
     $('setup').classList.add('hidden');
     $('game').classList.remove('hidden');
     $('undoBtn').classList.remove('hidden');
@@ -663,7 +699,7 @@
     } else if (draft.from === 'pot' && amount > state.pot) {
       sub = `Pot only has ${money(state.pot)}`;
     }
-    $('amountDisplay').innerHTML = `${money(amount)}<small>${sub}</small>`;
+    $('amountDisplay').innerHTML = `<span>${money(amount)}</span><small>${sub}</small>`;
 
     const btn = $('confirmBtn');
     btn.disabled = !validDraft();
