@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Monopoly Bank">
 <meta name="theme-color" content="#0f3d2e">
 <title>Monopoly Bank</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <style>
   :root {
     --bg: #0f3d2e;
@@ -32,7 +33,7 @@
     touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    color-scheme: light;
   }
   button {
     font: inherit;
@@ -50,7 +51,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 20px;
+    padding-block: 14px;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
     color: #fff;
   }
   header h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
@@ -71,7 +74,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr);
     gap: 16px;
-    padding: 0 20px 20px;
+    padding-block: 0 20px;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
     align-items: start;
   }
   @media (max-width: 860px) {
@@ -221,7 +226,9 @@
   .setup {
     max-width: 640px;
     margin: 20px auto;
-    padding: 0 20px 40px;
+    padding-block: 0 40px;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
   }
   .setup .card { padding: 22px; }
   .setup h2 { font-size: 13px; }
@@ -539,7 +546,17 @@
   }
 
   function startGame() {
-    if (state && !confirm('Start a new game? Current balances will be lost.')) return;
+    const btn = $('startBtn');
+    if (state && !btn.dataset.armed) {
+      btn.dataset.armed = '1';
+      btn.textContent = 'Tap again to replace the current game';
+      btn.style.background = 'var(--danger)';
+      setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Start game'; btn.style.background = ''; }, 3000);
+      return;
+    }
+    delete btn.dataset.armed;
+    btn.textContent = 'Start game';
+    btn.style.background = '';
     const start = Math.max(0, parseInt($('startMoney').value, 10) || 0);
     const go = Math.max(0, parseInt($('goMoney').value, 10) || 0);
     state = {
@@ -704,7 +721,7 @@
   $('startBtn').onclick = startGame;
   $('confirmBtn').onclick = confirmDraft;
   $('undoBtn').onclick = () => {
-    if (state.log.length && confirm(`Undo "${state.log[0].text}"?`)) undo();
+    undo();
   };
   $('newGameBtn').onclick = () => {
     if ($('setup').classList.contains('hidden')) showSetup();
