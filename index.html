@@ -831,11 +831,13 @@
   function saveSession() { store(SESSION_KEY, session); }
 
   // ---------- Sound ----------
-  // Every sound is synthesised, so there are no audio files to load.
-  let soundOn = load(SOUND_KEY) !== false;
+  // Classic sounds are synthesised; silly mode adds sound files (see below).
+  // Older saves stored true/false for sound on/off.
+  const savedSound = load(SOUND_KEY);
+  let soundMode = savedSound === false || savedSound === 'off' ? 'off' : savedSound === 'classic' ? 'classic' : 'silly';
   let audio = null;
   function ctx() {
-    if (!soundOn) return null;
+    if (soundMode === 'off') return null;
     try {
       if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === 'suspended') audio.resume();
@@ -873,7 +875,7 @@
     src.connect(f).connect(g).connect(ac.destination);
     src.start(t);
   }
-  const sfx = {
+  const classic = {
     key() {
       const ac = ctx(); if (!ac) return;
       tone(ac, { freq: 1400, type: 'square', dur: .03, vol: .04 });
@@ -920,10 +922,220 @@
       [392, 523, 659].forEach((f, i) => tone(ac, { freq: f, type: 'triangle', start: i * .07, dur: .2, vol: .12 }));
     },
   };
+  // ---------- Silly sounds ----------
+  // Two sources: public-domain (CC0) game blips from the uisfx pack in
+  // sounds/, played back at a random speed, and cartoon noises synthesised on
+  // the spot with a little randomness so no two are quite the same.
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const SAMPLE_POOLS = {
+    happy: ['arcade-level-up', 'arcade-achievement', 'arcade-bonus', 'arcade-streak', 'rubber-reward', 'rubber-level-up'],
+    sad: ['arcade-error', 'rubber-error', 'arcade-blocked', 'rubber-invalid-drop', 'arcade-disconnect'],
+    pay: ['arcade-purchase', 'rubber-coupon', 'arcade-coupon', 'rubber-send', 'arcade-receive'],
+    undo: ['arcade-undo', 'rubber-undo'],
+    key: ['rubber-press', 'arcade-press'],
+  };
+  const buffers = {};
+  let samplesRequested = false;
+  function loadSamples() {
+    if (samplesRequested || !audio) return;
+    samplesRequested = true;
+    const names = [...new Set(Object.values(SAMPLE_POOLS).flat())];
+    names.forEach((name) => {
+      fetch(`sounds/${name}.mp3`)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+        .then((data) => new Promise((res, rej) => audio.decodeAudioData(data, res, rej)))
+        .then((buf) => { buffers[name] = buf; })
+        .catch(() => { /* that one just stays synth-only */ });
+    });
+  }
+  function playSample(ac, name, { rate = rand(.55, 1.9), vol = .9 } = {}) {
+    const buf = buffers[name];
+    if (!buf) return false;
+    const src = ac.createBufferSource();
+    const g = ac.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    g.gain.value = vol;
+    src.connect(g).connect(ac.destination);
+    src.start();
+    return true;
+  }
+  // A note with optional vibrato and a filter, the building block for the toys below
+  function voice(ac, { freq, to, type = 'sawtooth', start = 0, dur = .3, vol = .2, vib = 0, vibRate = 6, filter, q = 1 }) {
+    const t = ac.currentTime + start;
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    if (vib) {
+      const l = ac.createOscillator();
+      const lg = ac.createGain();
+      l.frequency.value = vibRate;
+      lg.gain.value = vib;
+      l.connect(lg).connect(o.frequency);
+      l.start(t);
+      l.stop(t + dur + .05);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .02);
+    g.gain.setValueAtTime(vol, t + Math.max(.02, dur - .06));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let out = o;
+    if (filter) {
+      const f = ac.createBiquadFilter();
+      f.type = filter.type || 'lowpass';
+      f.frequency.value = filter.freq;
+      f.Q.value = q;
+      out = o.connect(f);
+    }
+    out.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t + dur + .05);
+  }
+  const toys = {
+    fart(ac) {
+      const base = rand(55, 110);
+      const dur = rand(.5, 1.1);
+      voice(ac, { freq: base, to: base * rand(.6, .9), dur, vol: .35, vib: base * .45, vibRate: rand(18, 34), filter: { freq: 420 }, q: 3 });
+      voice(ac, { freq: base * 1.5, to: base, type: 'square', dur: dur * .8, vol: .08, vib: 20, vibRate: rand(25, 40), filter: { freq: 300 } });
+    },
+    sadTrombone(ac) {
+      const k = rand(.9, 1.1);
+      [293.7, 277.2, 261.6].forEach((f, i) => voice(ac, { freq: f * k, dur: .42, start: i * .45, vol: .2, filter: { freq: 1200 }, vib: 3 }));
+      voice(ac, { freq: 246.9 * k, dur: 1.2, start: 1.35, vol: .2, filter: { freq: 1200 }, vib: 9, vibRate: 5 });
+    },
+    honk(ac) {
+      const f = rand(260, 340);
+      const n = Math.random() < .5 ? 2 : 3;
+      for (let i = 0; i < n; i++) {
+        voice(ac, { freq: f, type: 'square', start: i * .22, dur: .16, vol: .14, filter: { freq: 1500 } });
+        voice(ac, { freq: f * 1.26, type: 'square', start: i * .22, dur: .16, vol: .1, filter: { freq: 1500 } });
+      }
+    },
+    quack(ac) {
+      const n = 1 + Math.floor(rand(1, 3.99));
+      for (let i = 0; i < n; i++) {
+        const f = rand(500, 700);
+        voice(ac, { freq: f, to: f * .7, start: i * .2, dur: .14, vol: .25, filter: { type: 'bandpass', freq: 1100 }, q: 5 });
+      }
+    },
+    boing(ac) {
+      const f = rand(120, 220);
+      voice(ac, { freq: f, to: f * 3, type: 'sine', dur: .6, vol: .3, vib: 60, vibRate: rand(14, 22) });
+    },
+    slideUp(ac) {
+      voice(ac, { freq: rand(300, 450), to: rand(1500, 2100), type: 'sine', dur: rand(.5, .8), vol: .22, vib: 25, vibRate: 7 });
+    },
+    slideDown(ac) {
+      voice(ac, { freq: rand(1500, 2000), to: rand(220, 320), type: 'sine', dur: rand(.6, .9), vol: .22, vib: 25, vibRate: 7 });
+    },
+    kazoo(ac) {
+      const k = rand(.85, 1.2);
+      const notes = Math.random() < .5 ? [392, 392, 523, 659, 784] : [523, 659, 784, 1047];
+      notes.forEach((f, i) => {
+        const last = i === notes.length - 1;
+        voice(ac, { freq: f * k, start: i * .14, dur: last ? .7 : .12, vol: .14, filter: { type: 'bandpass', freq: 1400 }, q: 2, vib: last ? 14 : 4, vibRate: 7 });
+      });
+    },
+    airhorn(ac) {
+      const n = 1 + Math.floor(rand(1, 3.99));
+      for (let i = 0; i < n; i++) {
+        const long = i === n - 1;
+        [440, 446, 554].forEach((f) => voice(ac, { freq: f, start: i * .28, dur: long ? .7 : .2, vol: .1, filter: { freq: 2600 } }));
+      }
+    },
+    cuckoo(ac) {
+      const k = rand(.9, 1.15);
+      for (let i = 0; i < 2; i++) {
+        voice(ac, { freq: 740 * k, type: 'sine', start: i * .5, dur: .18, vol: .25 });
+        voice(ac, { freq: 587 * k, type: 'sine', start: i * .5 + .2, dur: .25, vol: .25 });
+      }
+    },
+    giggle(ac) {
+      const f = rand(800, 1100);
+      const n = 4 + Math.floor(rand(0, 3));
+      for (let i = 0; i < n; i++) {
+        voice(ac, { freq: f * (1 - i * .04), to: f * .8, type: 'triangle', start: i * .11, dur: .08, vol: .2, filter: { type: 'bandpass', freq: 1500 }, q: 2 });
+      }
+    },
+    bonk(ac) {
+      voice(ac, { freq: rand(700, 900), to: 90, type: 'sine', dur: .25, vol: .4 });
+      noise(ac, { dur: .04, vol: .3, freq: 2500 });
+    },
+    pop(ac) {
+      voice(ac, { freq: rand(300, 500), to: rand(1200, 1800), type: 'sine', dur: .09, vol: .3 });
+    },
+    wheee(ac) {
+      voice(ac, { freq: rand(500, 700), to: rand(1800, 2400), type: 'triangle', dur: .9, vol: .15, vib: 60, vibRate: 9, filter: { type: 'bandpass', freq: 1800 } });
+    },
+    rewind(ac) {
+      for (let i = 0; i < 6; i++) voice(ac, { freq: 1600 - i * 200, to: 1200 - i * 180, type: 'square', start: i * .05, dur: .05, vol: .06 });
+      noise(ac, { dur: .35, vol: .12, freq: 1800 });
+    },
+  };
+  const POOLS = {
+    happy: ['kazoo', 'wheee', 'airhorn', 'giggle', 'cuckoo', 'slideUp', 'boing', ...SAMPLE_POOLS.happy.map((s) => '@' + s)],
+    sad: ['fart', 'sadTrombone', 'slideDown', 'bonk', 'quack', 'fart', ...SAMPLE_POOLS.sad.map((s) => '@' + s)],
+    pay: ['honk', 'boing', 'quack', 'pop', 'cuckoo', 'fart', 'giggle', ...SAMPLE_POOLS.pay.map((s) => '@' + s)],
+    undo: ['rewind', 'slideDown', 'boing', ...SAMPLE_POOLS.undo.map((s) => '@' + s)],
+    error: ['honk', 'bonk', 'quack', 'fart'],
+  };
+  const lastPlayed = {};
+  // Pick something different from last time; samples that haven't loaded yet are skipped
+  function playPool(pool) {
+    const ac = ctx(); if (!ac) return;
+    loadSamples();
+    const options = POOLS[pool].filter((n) => n !== lastPlayed[pool] && (n[0] !== '@' || buffers[n.slice(1)]));
+    const pick = options[Math.floor(Math.random() * options.length)];
+    lastPlayed[pool] = pick;
+    if (pick[0] === '@') playSample(ac, pick.slice(1));
+    else toys[pick](ac);
+  }
+  const silly = {
+    key() {
+      const ac = ctx(); if (!ac) return;
+      loadSamples();
+      const s = SAMPLE_POOLS.key[Math.floor(Math.random() * 2)];
+      if (!playSample(ac, s, { rate: rand(.7, 2.2), vol: .5 })) classic.key();
+    },
+    note() { const ac = ctx(); if (ac) toys.pop(ac); },
+    select() {
+      const ac = ctx(); if (!ac) return;
+      voice(ac, { freq: rand(400, 900), to: rand(900, 1500), type: 'sine', dur: .08, vol: .15 });
+    },
+    happy() { playPool('happy'); },
+    sad() { playPool('sad'); },
+    kaching() { playPool('pay'); },
+    go() { playPool('happy'); },
+    jackpot() {
+      const ac = ctx(); if (!ac) return;
+      toys.airhorn(ac);
+      setTimeout(() => playPool('happy'), 700);
+    },
+    undo() { playPool('undo'); },
+    error() { playPool('error'); },
+    open() { const ac = ctx(); if (ac) toys.kazoo(ac); },
+  };
+  // Every call site uses sfx; it hands off to whichever mode is on.
+  const sfx = {};
+  ['key', 'note', 'select', 'kaching', 'go', 'jackpot', 'undo', 'error', 'open', 'happy', 'sad'].forEach((k) => {
+    sfx[k] = () => {
+      if (soundMode === 'off') return;
+      const bank = soundMode === 'silly' ? silly : classic;
+      (bank[k] || classic.kaching)();
+    };
+  });
+  const SOUND_MODES = ['silly', 'classic', 'off'];
+  const SOUND_LABELS = { silly: 'Silly sounds', classic: 'Classic sounds', off: 'Sound off' };
   function renderSoundBtn() {
-    $('soundBtn').innerHTML = soundOn
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span class="btn-label">Sound on</span>'
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg><span class="btn-label">Sound off</span>';
+    const icon = soundMode === 'off'
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>'
+      : soundMode === 'silly'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 3 4 3 4-3 4-3"/><path d="M9 9h.01M15 9h.01" stroke-width="3"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+    $('soundBtn').innerHTML = `${icon}<span class="btn-label">${SOUND_LABELS[soundMode]}</span>`;
+    $('soundBtn').setAttribute('aria-label', SOUND_LABELS[soundMode]);
   }
 
   // ---------- Money burst ----------
@@ -1213,7 +1425,15 @@
     if (!entry) return;
     if (/passed GO/.test(entry.text)) sfx.go();
     else if (/from Free Parking/.test(entry.text)) sfx.jackpot();
-    else sfx.kaching();
+    else if (soundMode !== 'silly') sfx.kaching();
+    else {
+      // Silly mode: a fanfare when the bank pays out, a raspberry for taxes
+      // and fines, something daft for player-to-player rent
+      const amts = Object.entries(entry.deltas).filter(([id]) => id !== 'pot').map(([, a]) => a);
+      if (amts.every((a) => a >= 0)) sfx.happy();
+      else if (amts.every((a) => a <= 0)) sfx.sad();
+      else sfx.kaching();
+    }
   }
 
   // ---------- Transactions ----------
@@ -1689,10 +1909,12 @@
   $('joinForm').onsubmit = joinGame;
   $('codeBadge').onclick = openConnectDialog;
   $('soundBtn').onclick = () => {
-    soundOn = !soundOn;
-    store(SOUND_KEY, soundOn);
+    soundMode = SOUND_MODES[(SOUND_MODES.indexOf(soundMode) + 1) % SOUND_MODES.length];
+    store(SOUND_KEY, soundMode);
     renderSoundBtn();
-    if (soundOn) sfx.kaching();
+    toast(SOUND_LABELS[soundMode]);
+    if (soundMode === 'silly') sfx.go();
+    else if (soundMode === 'classic') sfx.kaching();
   };
   $('viewBtn').onclick = () => {
     if (session.view === 'display') setView('full');
@@ -1706,7 +1928,7 @@
     else showGame();
   };
   // Browsers only allow sound after a tap; wake the audio on the first one.
-  document.addEventListener('pointerdown', () => ctx(), { once: true });
+  document.addEventListener('pointerdown', () => { ctx(); loadSamples(); }, { once: true });
 
   let fitTimer;
   const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitTill, 80); };
